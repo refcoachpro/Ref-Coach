@@ -4,130 +4,61 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ref Coach">
+    <meta name="theme-color" content="#0f172a">
     <title>Ref Coach Pro</title>
-    
-    <link rel="manifest" href="data:application/manifest+json;base64,ewogICJuYW1lIjogIlJlZiBDb2FjaCBQcm8iLAogICJzaG9ydF9uYW1lIjogIlJlZkxvZ2dlciIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAmZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGYxNzJhIiwKICAidGhlbWVfY29sb3IiOiAiIzBmMTcyYSIsCiAgImljb25zIjogWwogICAgewogICAgICAic3JjIjogImh0dHBzOi8vY2RuLWljb25zLXBuZy5mbGF0aWNvbi5jb20vNTEyLzgwNy84MDczNjcucG5nIiwKICAgICAgInNpemVzIjogIjUxMng1MTIiLAogICAgICAidHlwZSI6ICJpbWFnZS9wbmciCiAgICB9CiAgXQp9">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@700&display=swap');
-        
-        body {
-            font-family: 'Inter', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .font-mono {
-            font-family: 'JetBrains Mono', monospace;
-        }
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-        /* PREMIUM INTERACTION PHYSICS */
-        button { 
-            touch-action: manipulation; 
-            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); 
-        }
-        button:active { 
-            transform: scale(0.96); 
-            filter: brightness(1.15);
-        }
-
-        /* PREMIUM HIGHLIGHT STATES */
-        .selected { 
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important; 
-            color: white !important; 
-            border-color: #60a5fa !important;
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-        }
-        .diff-selected { 
-            background: linear-gradient(135deg, #475569 0%, #334155 100%) !important; 
-            color: white !important; 
-            border-color: #94a3b8 !important;
-            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.3);
-        }
-        .cmi-selected { 
-            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important; 
-            color: white !important; 
-            border-color: #f87171 !important; 
-            box-shadow: 0 0 20px rgba(239, 68, 68, 0.45); 
-        }
-
-        /* EXPANDABLE LOG HISTORY CONTROLLER */
-        #logHistoryContainer { transition: all 0.2s ease-out; }
-        #logHistoryContainer.fullscreen-logs {
-            position: fixed !important; 
-            top: 0 !important; 
-            left: 0 !important; 
-            right: 0 !important; 
-            bottom: 0 !important;
-            height: 100dvh !important; 
-            max-height: 100dvh !important;
-            min-height: 100dvh !important;
-            z-index: 50; 
-            background-color: #020617 !important;
-            padding-top: env(safe-area-inset-top, 24px);
-            border-radius: 0px !important;
-        }
-
-        /* SWIPE GESTURE WRAPPERS */
-        .log-row-wrapper { position: relative; overflow: hidden; border-radius: 12px; flex-shrink: 0; }
-        .log-entry { 
-            position: relative; z-index: 10; transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1); 
-            background-color: #1e293b; border-left-width: 5px; min-height: 58px;
-        }
-        .swipe-action-container {
-            position: absolute; top: 0; bottom: 0; left: 0; right: 0;
-            display: flex; justify-content: space-between; align-items: center; z-index: 1;
-        }
-        .swipe-action-btn {
-            height: 100%; display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 11px; text-transform: uppercase; width: 75px; color: white;
-            letter-spacing: 0.05em;
-        }
-
-        /* PREMIUM PREMIUM OVERLAYS & SLIDEOUTS */
-        .modal-overlay {
-            background-color: rgba(2, 6, 23, 0.75);
-            backdrop-filter: blur(8px);
-            transition: opacity 0.25s ease;
-        }
-
-        /* LIGHT THEMING PRESET COMPATIBILITY */
-        #matchScreen.light-theme { background-color: #f1f5f9 !important; color: #0f172a !important; }
-        #matchScreen.light-theme header { background-color: #ffffff !important; border-color: #e2e8f0 !important; color: #0f172a !important; }
-        #matchScreen.light-theme header button:not(#startTimerBtn) { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #475569 !important; }
-        #matchScreen.light-theme .premium-card { background-color: rgba(255, 255, 255, 0.8) !important; border-color: #e2e8f0 !important; }
-        #matchScreen.light-theme h2 { color: #64748b !important; }
-        #matchScreen.light-theme #who-group button,
-        #matchScreen.light-theme #what-group button:not(.bg-orange-950\/40):not(.bg-yellow-950\/40):not(.bg-red-950\/40):not(.bg-green-950\/40):not(.bg-amber-950\/40),
-        #matchScreen.light-theme #more-incidents-container button:not(.bg-orange-950\/40):not(.bg-yellow-950\/40):not(.bg-red-950\/40):not(.bg-green-950\/40):not(.bg-amber-950\/40) {
-            background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #334155 !important;
-        }
-        #matchScreen.light-theme #foul-counter-dashboard { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
-        #matchScreen.light-theme #foul-counter-dashboard span { color: #64748b !important; }
-        #matchScreen.light-theme #foulCountTotal { color: #0f172a !important; }
-        #matchScreen.light-theme #quickNote { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
-        #matchScreen.light-theme .log-entry { background-color: #ffffff !important; color: #334155 !important; border-color: #e2e8f0 !important; box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
-        #matchScreen.light-theme .log-entry .text-slate-200 { color: #0f172a !important; }
-        #matchScreen.light-theme .log-entry .text-slate-300 { color: #334155 !important; }
-        #matchScreen.light-theme #rating-group button:not(.selected) { background-color: #ffffff !important; border-color: #cbd5e1 !important; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@700&display=swap">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="bg-slate-950 text-slate-100 flex flex-col h-dvh overflow-hidden text-sm max-w-md mx-auto shadow-2xl border-x border-slate-800/60 relative select-none">
 
+    <!-- ============ SETUP SCREEN ============ -->
     <div id="setupScreen" class="flex-1 overflow-y-auto p-5 pt-[calc(env(safe-area-inset-top,24px)+20px)] flex flex-col gap-5 bg-gradient-to-b from-slate-900 to-slate-950 text-white">
         <div class="text-center py-2 flex flex-col items-center">
             <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-500 tracking-tight uppercase">Ref Coach Pro</h1>
             <p class="text-xs text-slate-400 font-medium tracking-wide mt-0.5">Pre-Match Matchday Configurations</p>
-            
-            <div class="mt-4 bg-slate-900/90 border border-slate-800/80 px-4 py-2 rounded-2xl flex items-center gap-3 shadow-inner">
-                <div class="text-left">
-                    <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Lifetime Matches</span>
-                    <span id="matchCounterDisplay" class="text-lg font-mono font-black text-green-400">0</span>
+
+            <div class="mt-4 flex items-stretch gap-2">
+                <div class="bg-slate-900/90 border border-slate-800/80 px-4 py-2 rounded-2xl flex items-center gap-3 shadow-inner">
+                    <div class="text-left">
+                        <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Lifetime Matches</span>
+                        <span id="matchCounterDisplay" class="text-lg font-mono font-black text-green-400">0</span>
+                    </div>
+                    <div class="h-6 w-[1px] bg-slate-800"></div>
+                    <button onclick="promptSetMatchCounter()" class="text-[10px] font-bold text-blue-400 uppercase tracking-wider bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20 active:bg-blue-500/20">Set / Reset</button>
                 </div>
-                <div class="h-6 w-[1px] bg-slate-800"></div>
-                <button onclick="promptSetMatchCounter()" class="text-[10px] font-bold text-blue-400 uppercase tracking-wider bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20 active:bg-blue-500/20">Set / Reset</button>
+                <button onclick="openHistory()" class="bg-slate-900/90 border border-slate-800/80 px-4 rounded-2xl flex flex-col items-center justify-center shadow-inner">
+                    <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest">History</span>
+                    <span id="historyCountDisplay" class="text-lg font-mono font-black text-blue-400">0</span>
+                </button>
             </div>
         </div>
+
+        <!-- ACCOUNT / SYNC -->
+        <div id="accountCard" class="bg-slate-900/60 backdrop-blur-md p-3.5 rounded-2xl border border-slate-800/80 flex items-center gap-3 shadow-xl">
+            <div id="accountAvatar" class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-base shrink-0 overflow-hidden">☁️</div>
+            <div class="flex-1 min-w-0">
+                <span id="accountName" class="text-xs font-black text-slate-200 block truncate">Not signed in</span>
+                <span id="syncStatus" class="text-[10px] text-slate-400 block truncate">Saved on this device only</span>
+            </div>
+            <button id="accountBtn" onclick="handleAccountButton()" class="text-[10px] font-bold text-green-400 uppercase tracking-wider bg-green-500/10 px-3 py-2 rounded-lg border border-green-500/20 shrink-0">Sign in</button>
+        </div>
+
+        <!-- RESUME LIVE MATCH -->
+        <button id="resumeBanner" onclick="resumeLiveMatch()" class="hidden w-full bg-amber-500/10 border border-amber-500/30 text-amber-300 py-3 px-4 rounded-2xl text-left">
+            <span class="text-[10px] font-black uppercase tracking-widest block">Match in progress</span>
+            <span id="resumeBannerText" class="text-xs font-bold block truncate">Tap to return to the dashboard</span>
+        </button>
 
         <div class="bg-slate-900/60 backdrop-blur-md p-4 rounded-2xl border border-slate-800/80 flex flex-col gap-3.5 shadow-xl">
             <h2 class="text-xs font-black text-green-400 uppercase tracking-widest mb-1">1. Match Officials</h2>
@@ -184,17 +115,20 @@
             <p id="presetStatus" class="text-[10px] text-slate-400 text-center italic mt-0.5">No loaded configuration profile data.</p>
         </div>
 
-        <button onclick="commitSetup()" class="w-full bg-gradient-to-r from-green-500 to-emerald-500 active:from-green-600 active:to-emerald-600 text-slate-950 font-black py-4 rounded-2xl text-center uppercase tracking-wider text-xs shadow-lg mt-1 shadow-green-500/10">
+        <button id="commitSetupBtn" onclick="commitSetup()" class="w-full bg-gradient-to-r from-green-500 to-emerald-500 active:from-green-600 active:to-emerald-600 text-slate-950 font-black py-4 rounded-2xl text-center uppercase tracking-wider text-xs shadow-lg mt-1 shadow-green-500/10">
             Proceed to Match Dashboard &rarr;
         </button>
+
+        <p id="appVersion" class="text-[9px] text-slate-600 text-center pb-[env(safe-area-inset-bottom,0px)]"></p>
     </div>
 
+    <!-- ============ MATCH SCREEN ============ -->
     <div id="matchScreen" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-slate-950 pt-[env(safe-area-inset-top,24px)]">
         <header class="bg-slate-900/80 backdrop-blur-md p-3 flex justify-between items-center shadow-lg gap-2 border-b border-slate-800/60 z-20">
             <button onclick="goBackToSetup()" class="bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-black uppercase px-3 py-2 rounded-xl tracking-wider shrink-0 shadow-sm">Setup</button>
-            
+
             <div id="timerDisplay" onclick="openTimerModal()" class="text-2xl font-mono font-bold text-green-400 bg-slate-950/80 px-3 py-1 rounded-xl border border-slate-800 cursor-pointer shadow-inner hover:text-green-300 transition-colors shrink-0" title="Tap to adjust time">00:00</div>
-            
+
             <div id="liveScoreboardHeader" class="bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono font-bold text-xs shadow-inner shrink-0">
                 <div id="scoreHomeBox" class="score-digit bg-slate-900 border border-slate-800/80 px-2 py-0.5 rounded-md text-blue-400 min-w-[20px] text-center text-sm font-black">0</div>
                 <div class="text-slate-600 text-[10px] font-black">:</div>
@@ -252,21 +186,20 @@
                 </div>
 
                 <div class="grid grid-cols-3 gap-2" id="what-group">
-                    <button onclick="handleFoulToggle(this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-slate-200">Foul</button>
+                    <button id="btnFoul" onclick="handleFoulToggle(this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-slate-200">Foul</button>
                     <button onclick="handleOffsideToggle(this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-slate-200">Offside</button>
                     <button id="btnMoreIncidents" onclick="toggleMoreIncidents(this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-blue-400">More...</button>
                 </div>
 
-                <!-- HIDDEN SUBGROUP EXPANSION -->
-<div id="more-incidents-container" class="hidden grid grid-cols-3 gap-2 mt-2 pt-2 border-t border-slate-800/60">
-    <button onclick="toggleMulti('what', 'Advantage', this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-slate-200 text-xs">Adv.</button>
-    <button onclick="handleCMIToggle('Penalty', this)" class="bg-orange-950/30 border border-orange-900/60 py-3.5 rounded-xl font-bold text-orange-400 text-xs">Penalty</button>
-    <button onclick="handleCMIToggle('Yellow', this)" class="bg-yellow-950/30 border border-yellow-800/60 py-3.5 rounded-xl font-bold text-yellow-400 text-xs">Yellow</button>
-    <button onclick="handleCMIToggle('Red', this)" class="bg-red-950/30 border border-red-900/60 py-3.5 rounded-xl font-bold text-red-400 text-xs">Red Card</button>
-    <button onclick="toggleMulti('what', 'Mistaken ID', this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-[10px] text-slate-200 leading-tight">Mistaken ID</button>
-    <button onclick="handleCMIToggle('2nd Yellow', this)" class="bg-amber-950/30 border border-amber-900/60 py-3.5 rounded-xl font-bold text-amber-500 text-[10px] leading-tight">2nd Yellow</button>
-    <button onclick="handleGoalToggle(this)" class="bg-green-950/30 border border-green-900/60 py-3.5 rounded-xl font-black text-green-400 text-xs col-span-3">⚽ Goal</button>
-</div>
+                <div id="more-incidents-container" class="hidden grid grid-cols-3 gap-2 mt-2 pt-2 border-t border-slate-800/60">
+                    <button onclick="toggleMulti('what', 'Advantage', this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-slate-200 text-xs">Adv.</button>
+                    <button onclick="handleCMIToggle('Penalty', this)" class="bg-orange-950/30 border border-orange-900/60 py-3.5 rounded-xl font-bold text-orange-400 text-xs">Penalty</button>
+                    <button onclick="handleCMIToggle('Yellow', this)" class="bg-yellow-950/30 border border-yellow-800/60 py-3.5 rounded-xl font-bold text-yellow-400 text-xs">Yellow</button>
+                    <button onclick="handleCMIToggle('Red', this)" class="bg-red-950/30 border border-red-900/60 py-3.5 rounded-xl font-bold text-red-400 text-xs">Red Card</button>
+                    <button onclick="toggleMulti('what', 'Mistaken ID', this)" class="bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-bold text-[10px] text-slate-200 leading-tight">Mistaken ID</button>
+                    <button onclick="handleCMIToggle('2nd Yellow', this)" class="bg-amber-950/30 border border-amber-900/60 py-3.5 rounded-xl font-bold text-amber-500 text-[10px] leading-tight">2nd Yellow</button>
+                    <button id="btnGoal" onclick="handleGoalToggle(this)" class="bg-green-950/30 border border-green-900/60 py-3.5 rounded-xl font-black text-green-400 text-xs col-span-3">⚽ Goal</button>
+                </div>
             </section>
 
             <button id="noFlagBtn" onclick="toggleMulti('what', 'No Flag', this)" class="w-full bg-slate-900 border border-slate-800 py-3 rounded-xl font-bold text-xs text-indigo-400 hidden uppercase tracking-wider transition-all">
@@ -293,8 +226,8 @@
             <div id="foul-team-container" class="hidden bg-slate-900/40 border border-slate-900 p-4 rounded-2xl flex-col gap-2 transition-all">
                 <p id="foulTeamPanelTitle" class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Involved Match Team</p>
                 <div class="flex gap-3" id="foul-team-group">
-                    <button id="foulTeamABtn" onclick="selectFoulTeam('TeamA', this)" class="flex-1 py-3.5 rounded-xl font-black text-xs shadow-md uppercase border-2 border-transparent"></button>
-                    <button id="foulTeamBBtn" onclick="selectFoulTeam('TeamB', this)" class="flex-1 py-3.5 rounded-xl font-black text-xs shadow-md uppercase border-2 border-transparent"></button>
+                    <button id="foulTeamABtn" onclick="selectFoulTeam('A', this)" class="flex-1 py-3.5 rounded-xl font-black text-xs shadow-md uppercase border-2 border-transparent"></button>
+                    <button id="foulTeamBBtn" onclick="selectFoulTeam('B', this)" class="flex-1 py-3.5 rounded-xl font-black text-xs shadow-md uppercase border-2 border-transparent"></button>
                 </div>
             </div>
 
@@ -306,29 +239,56 @@
             </section>
         </main>
 
-        <!-- COMPACT EXPANDABLE DRAWER CONTAINER -->
+        <!-- LOG DRAWER -->
         <div id="logHistoryContainer" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto flex flex-col bg-slate-900 border-t border-slate-800/80 min-h-[160px] max-h-[160px] z-30 rounded-t-2xl shadow-2xl pb-[env(safe-area-inset-bottom,0px)]">
             <div onclick="toggleFullscreenLogs()" class="p-3 px-4 flex justify-between items-center border-b border-slate-800/60 cursor-pointer select-none active:bg-slate-800/40 transition-all rounded-t-2xl shrink-0">
                 <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     📊 Match Log History <span class="text-[9px] font-medium text-blue-400 lowercase italic tracking-normal">(tap to toggle view)</span>
                 </span>
-                <button onclick="event.stopPropagation(); exportToCSV();" class="bg-gradient-to-r from-indigo-500 to-blue-600 active:from-indigo-600 active:to-blue-700 text-white font-bold text-[10px] px-3 py-1.5 rounded-xl uppercase tracking-wider shadow-md">Export CSV</button>
+                <button onclick="event.stopPropagation(); exportLiveCSV();" class="bg-gradient-to-r from-indigo-500 to-blue-600 active:from-indigo-600 active:to-blue-700 text-white font-bold text-[10px] px-3 py-1.5 rounded-xl uppercase tracking-wider shadow-md">Export CSV</button>
             </div>
-            
-            <!-- FIXED LOG LIST: FLEX GROW ENABLES NATURAL FILL + SCROLL -->
+
             <div class="flex-1 bg-slate-950/40 p-3 overflow-y-auto font-mono text-[11px] flex flex-col gap-2 min-h-0" id="logList"></div>
-            
-            <div onclick="resetTimer()" class="p-2.5 bg-slate-900 border-t border-slate-800/60 text-center text-[10px] text-red-400 font-bold uppercase tracking-widest cursor-pointer active:bg-red-950/20 shrink-0">Wipe and Close Match Engine</div>
+
+            <div onclick="endMatch()" class="p-2.5 bg-slate-900 border-t border-slate-800/60 text-center text-[10px] text-red-400 font-bold uppercase tracking-widest cursor-pointer active:bg-red-950/20 shrink-0">End Match &amp; Save to History</div>
         </div>
     </div>
 
+    <!-- ============ HISTORY SCREEN ============ -->
+    <div id="historyScreen" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-slate-950 pt-[env(safe-area-inset-top,24px)]">
+        <header class="bg-slate-900/80 backdrop-blur-md p-3 flex items-center gap-3 shadow-lg border-b border-slate-800/60">
+            <button onclick="closeHistory()" class="bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-black uppercase px-3 py-2 rounded-xl tracking-wider shrink-0">&larr; Back</button>
+            <h2 class="text-xs font-black text-green-400 uppercase tracking-widest flex-1">Match History</h2>
+        </header>
+        <div id="historyList" class="flex-1 overflow-y-auto p-4 flex flex-col gap-2.5 pb-[calc(env(safe-area-inset-bottom,0px)+16px)]"></div>
+    </div>
+
+    <!-- ============ MATCH DETAIL SCREEN ============ -->
+    <div id="detailScreen" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-slate-950 pt-[env(safe-area-inset-top,24px)]">
+        <header class="bg-slate-900/80 backdrop-blur-md p-3 flex items-center gap-2 shadow-lg border-b border-slate-800/60">
+            <button onclick="closeDetail()" class="bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-black uppercase px-3 py-2 rounded-xl tracking-wider shrink-0">&larr; Back</button>
+            <div class="flex-1 min-w-0">
+                <h2 id="detailTitle" class="text-xs font-black text-slate-100 truncate"></h2>
+                <p id="detailSubtitle" class="text-[10px] text-slate-400 truncate"></p>
+            </div>
+            <button onclick="exportDetailCSV()" class="bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-bold text-[10px] px-3 py-2 rounded-xl uppercase tracking-wider shrink-0">CSV</button>
+        </header>
+        <div id="detailSummary" class="p-4 pb-0 grid grid-cols-4 gap-2 text-center font-mono"></div>
+        <div id="detailLogList" class="flex-1 overflow-y-auto p-4 font-mono text-[11px] flex flex-col gap-2"></div>
+        <div class="p-3 border-t border-slate-800/60 flex gap-2 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]">
+            <button onclick="reuseDetailSetup()" class="flex-1 bg-slate-800 border border-slate-700 text-slate-200 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Reuse Crew &amp; Teams</button>
+            <button onclick="deleteDetailMatch()" class="flex-1 bg-red-950/40 border border-red-900/60 text-red-400 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Delete Match</button>
+        </div>
+    </div>
+
+    <!-- ============ MODALS ============ -->
     <div id="timerModal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none">
         <div class="bg-slate-900 border border-slate-800 w-full max-w-xs p-5 rounded-2xl shadow-2xl transform scale-95 transition-all duration-200">
             <h3 class="text-xs font-black text-green-400 uppercase tracking-widest mb-3">Adjust Match Time</h3>
             <div class="flex gap-2 items-center mb-4">
-                <input type="number" id="modalMins" placeholder="MM" class="w-1/2 bg-slate-950 border border-slate-800 rounded-xl p-3 text-center text-xl font-mono text-white font-bold focus:outline-none focus:border-green-400">
+                <input type="number" inputmode="numeric" id="modalMins" placeholder="MM" class="w-1/2 bg-slate-950 border border-slate-800 rounded-xl p-3 text-center text-xl font-mono text-white font-bold focus:outline-none focus:border-green-400">
                 <span class="text-xl font-mono text-slate-500 font-bold">:</span>
-                <input type="number" id="modalSecs" placeholder="SS" class="w-1/2 bg-slate-950 border border-slate-800 rounded-xl p-3 text-center text-xl font-mono text-white font-bold focus:outline-none focus:border-green-400">
+                <input type="number" inputmode="numeric" id="modalSecs" placeholder="SS" class="w-1/2 bg-slate-950 border border-slate-800 rounded-xl p-3 text-center text-xl font-mono text-white font-bold focus:outline-none focus:border-green-400">
             </div>
             <div class="flex gap-2">
                 <button onclick="closeTimerModal()" class="flex-1 bg-slate-800 text-slate-400 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">Cancel</button>
@@ -348,685 +308,8 @@
         </div>
     </div>
 
-    <script>
-        if ('serviceWorker' in navigator) {
-            const swCode = `self.addEventListener('fetch', function(e) { e.respondWith(fetch(e.request)); });`;
-            const blob = new Blob([swCode], {type: 'text/javascript'});
-            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(err => console.log("Local PWA active."));
-        }
+    <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+180px)] z-[60] bg-slate-800 border border-slate-700 text-slate-100 text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90%] text-center"></div>
 
-        let config = {
-            refName: "Ref", ar1Name: "AR1", ar2Name: "AR2", fourthName: "4th",
-            teamAName: "Home", teamAColor: "#3b82f6",
-            teamBName: "Away", teamBColor: "#ef4444"
-        };
-
-        let currentSelection = { who: null, what: [], foulTeam: null, rating: null, isCMI: false, coords: null, difficulty: null };
-        let timerInterval, seconds = 0, isRunning = false;
-        let structuredMatchLogs = [];
-        let counters = { totalFouls: 0, teamAFouls: 0, teamBFouls: 0, scoreHome: 0, scoreAway: 0 };
-        let editingLogIdTarget = null;
-        let isMatchSessionActive = false; 
-
-        window.addEventListener('DOMContentLoaded', () => {
-            if (localStorage.getItem("refCoachPreset")) {
-                document.getElementById("presetStatus").textContent = "Saved configuration profile is available to load.";
-            }
-            updateMatchCounterUI();
-        });
-
-        function updateMatchCounterUI() {
-            let totalMatches = parseInt(localStorage.getItem("refCoachTotalMatches")) || 0;
-            document.getElementById("matchCounterDisplay").textContent = totalMatches;
-        }
-
-        function promptSetMatchCounter() {
-            let currentCount = localStorage.getItem("refCoachTotalMatches") || 0;
-            let val = prompt("Set or Reset the match counter tally to any number:", currentCount);
-            if (val !== null) {
-                let cleanNum = parseInt(val, 10);
-                if (!isNaN(cleanNum) && cleanNum >= 0) {
-                    localStorage.setItem("refCoachTotalMatches", cleanNum);
-                    updateMatchCounterUI();
-                } else {
-                    alert("Please insert a valid, positive whole number.");
-                }
-            }
-        }
-
-        function incrementMatchCounter() {
-            if (!isMatchSessionActive) {
-                let currentCount = parseInt(localStorage.getItem("refCoachTotalMatches")) || 0;
-                localStorage.setItem("refCoachTotalMatches", currentCount + 1);
-                updateMatchCounterUI();
-                isMatchSessionActive = true; 
-            }
-        }
-
-        function toggleFullscreenLogs() {
-            const container = document.getElementById("logHistoryContainer");
-            container.classList.toggle("fullscreen-logs");
-        }
-
-        function toggleMoreIncidents(element) {
-            const secondaryPanel = document.getElementById("more-incidents-container");
-            secondaryPanel.classList.toggle("hidden");
-            element.classList.toggle("selected", !secondaryPanel.classList.contains("hidden"));
-        }
-
-        function savePreset() {
-            const presetData = {
-                refName: document.getElementById("setupRef").value.trim(),
-                ar1Name: document.getElementById("setupAR1").value.trim(),
-                ar2Name: document.getElementById("setupAR2").value.trim(),
-                fourthName: document.getElementById("setup4th").value.trim(),
-                teamAName: document.getElementById("setupTeamAName").value.trim(),
-                teamAColor: document.getElementById("setupTeamAColor").value,
-                teamBName: document.getElementById("setupTeamBName").value.trim(),
-                teamBColor: document.getElementById("setupTeamBColor").value
-            };
-            localStorage.setItem("refCoachPreset", JSON.stringify(presetData));
-            document.getElementById("presetStatus").textContent = `Preset saved successfully at ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}!`;
-        }
-
-        function loadPreset() {
-            const stored = localStorage.getItem("refCoachPreset");
-            if (!stored) return;
-            const parsed = JSON.parse(stored);
-            
-            config.refName = parsed.refName || "Ref";
-            config.ar1Name = parsed.ar1Name || "AR1";
-            config.ar2Name = parsed.ar2Name || "AR2";
-            config.fourthName = parsed.fourthName || "4th";
-            config.teamAName = parsed.teamAName || "Home";
-            config.teamAColor = parsed.teamAColor || "#3b82f6";
-            config.teamBName = parsed.teamBName || "Away";
-            config.teamBColor = parsed.teamBColor || "#ef4444";
-
-            document.getElementById("setupRef").value = config.refName;
-            document.getElementById("setupAR1").value = config.ar1Name;
-            document.getElementById("setupAR2").value = config.ar2Name;
-            document.getElementById("setup4th").value = config.fourthName;
-            document.getElementById("setupTeamAName").value = config.teamAName;
-            document.getElementById("setupTeamAColor").value = config.teamAColor;
-            document.getElementById("setupTeamBName").value = config.teamBName;
-            document.getElementById("setupTeamBColor").value = config.teamBColor;
-            
-            document.getElementById("presetStatus").textContent = "Preloaded dashboard profile successfully imported.";
-        }
-
-        function toggleTheme() {
-            const matchScreen = document.getElementById("matchScreen");
-            const themeBtn = document.getElementById("themeToggleBtn");
-            matchScreen.classList.toggle("light-theme");
-            themeBtn.textContent = matchScreen.classList.contains("light-theme") ? "🌙" : "☀️";
-        }
-
-        function getContrastColor(hexColor) {
-            const hex = hexColor.replace('#', '');
-            const r = parseInt(hex.substr(0, 2), 16);
-            const g = parseInt(hex.substr(2, 2), 16);
-            const b = parseInt(hex.substr(4, 2), 16);
-            const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
-            return (yiq >= 128) ? '#000000' : '#ffffff';
-        }
-
-        function commitSetup() {
-            config.refName = document.getElementById("setupRef").value.trim() || "Ref";
-            config.ar1Name = document.getElementById("setupAR1").value.trim() || "AR1";
-            config.ar2Name = document.getElementById("setupAR2").value.trim() || "AR2";
-            config.fourthName = document.getElementById("setup4th").value.trim() || "4th";
-            config.teamAName = document.getElementById("setupTeamAName").value.trim() || "Home";
-            config.teamAColor = document.getElementById("setupTeamAColor").value;
-            config.teamBName = document.getElementById("setupTeamBName").value.trim() || "Away";
-            config.teamBColor = document.getElementById("setupTeamBColor").value;
-
-            document.getElementById("lblRefName").textContent = config.refName;
-            document.getElementById("lblAR1Name").textContent = config.ar1Name;
-            document.getElementById("lblAR2Name").textContent = config.ar2Name;
-            document.getElementById("lbl4thName").textContent = config.fourthName;
-
-            document.getElementById("foulCountTeamALabel").textContent = config.teamAName;
-            document.getElementById("foulCountTeamBLabel").textContent = config.teamBName;
-
-            const btnFoulA = document.getElementById("foulTeamABtn");
-            btnFoulA.textContent = config.teamAName;
-            btnFoulA.style.backgroundColor = config.teamAColor;
-            btnFoulA.style.color = getContrastColor(config.teamAColor);
-
-            const btnFoulB = document.getElementById("foulTeamBBtn");
-            btnFoulB.textContent = config.teamBName;
-            btnFoulB.style.backgroundColor = config.teamBColor;
-            btnFoulB.style.color = getContrastColor(config.teamBColor);
-
-            incrementMatchCounter();
-
-            document.getElementById("setupScreen").classList.add("hidden");
-            document.getElementById("matchScreen").classList.remove("hidden");
-        }
-
-        function goBackToSetup() {
-            document.getElementById("matchScreen").classList.add("hidden");
-            document.getElementById("setupScreen").classList.remove("hidden");
-        }
-
-        function animateSlidePanel(id, show) {
-            const panel = document.getElementById(id);
-            if(show) {
-                panel.classList.remove('hidden');
-                panel.classList.add('flex');
-            } else {
-                panel.classList.remove('flex');
-                panel.classList.add('hidden');
-            }
-        }
-
-        function handleFoulToggle(element) {
-            if (currentSelection.what.includes('Goal')) {
-                const goalBtn = Array.from(document.querySelectorAll('#more-incidents-container button')).find(b => b.textContent.includes('Goal'));
-                if (goalBtn) goalBtn.classList.remove('selected');
-                currentSelection.what = currentSelection.what.filter(i => i !== 'Goal');
-            }
-
-            toggleMulti('what', 'Foul', element);
-            const isFoulActive = currentSelection.what.includes('Foul');
-            
-            document.getElementById('foulTeamPanelTitle').textContent = "Team Committing Foul";
-            animateSlidePanel('foul-team-container', isFoulActive);
-            evaluateFoulSectionVisibility();
-
-            if (!isFoulActive) {
-                currentSelection.foulTeam = null;
-                document.querySelectorAll('#foul-team-group button').forEach(b => b.style.borderColor = 'transparent');
-            }
-        }
-
-        function handleGoalToggle(element) {
-            if (currentSelection.what.includes('Foul')) {
-                const foulBtn = Array.from(document.querySelectorAll('#what-group button')).find(b => b.textContent === 'Foul');
-                if (foulBtn) foulBtn.classList.remove('selected');
-                currentSelection.what = currentSelection.what.filter(i => i !== 'Foul');
-            }
-
-            toggleMulti('what', 'Goal', element);
-            const isGoalActive = currentSelection.what.includes('Goal');
-            
-            document.getElementById('foulTeamPanelTitle').textContent = "Team Scoring Goal";
-            animateSlidePanel('foul-team-container', isGoalActive);
-            showOfficialAndEvaluationSections(!isGoalActive);
-
-            if (!isGoalActive) {
-                currentSelection.foulTeam = null;
-                document.querySelectorAll('#foul-team-group button').forEach(b => b.style.borderColor = 'transparent');
-            }
-            checkAutoCMIs();
-        }
-
-        function evaluateFoulSectionVisibility() {
-            const whatList = currentSelection.what;
-            const isFoul = whatList.includes('Foul');
-            showOfficialAndEvaluationSections(!(isFoul && whatList.length === 1 || whatList.includes('Goal')));
-        }
-
-        function showOfficialAndEvaluationSections(show) {
-            const displayValue = show ? 'block' : 'none';
-            document.getElementById('officialSection').style.display = displayValue;
-            document.getElementById('evaluationSection').style.display = displayValue;
-        }
-
-        function selectFoulTeam(teamKey, element) {
-            document.querySelectorAll('#foul-team-group button').forEach(b => b.style.borderColor = 'transparent');
-            element.style.borderColor = document.getElementById("matchScreen").classList.contains("light-theme") ? '#000000' : '#ffffff'; 
-            currentSelection.foulTeam = (teamKey === 'TeamA') ? config.teamAName : config.teamBName;
-        }
-
-        function handleOffsideToggle(element) {
-            toggleMulti('what', 'Offside', element);
-            checkDifficultyVisibility();
-            checkAutoCMIs();
-            evaluateFoulSectionVisibility();
-            
-            const noFlag = document.getElementById('noFlagBtn');
-            if(currentSelection.what.includes('Offside')) {
-                noFlag.classList.remove('hidden');
-            } else {
-                noFlag.classList.add('hidden');
-            }
-        }
-
-        function handleCMIToggle(val, element) { 
-            toggleMulti('what', val, element); 
-            checkDifficultyVisibility(); 
-            checkAutoCMIs(); 
-            evaluateFoulSectionVisibility();
-        }
-
-        function checkAutoCMIs() {
-            const list = currentSelection.what;
-            if (list.some(i => ['Penalty', 'Red', '2nd Yellow'].includes(i)) || (list.includes('Offside') && list.includes('Goal'))) {
-                currentSelection.isCMI = true;
-                document.getElementById("cmiToggle").classList.add('cmi-selected');
-            }
-        }
-
-        function checkDifficultyVisibility() {
-            const hasTrigger = currentSelection.what.some(i => ['Penalty', 'Offside', 'Yellow', 'Red', '2nd Yellow'].includes(i));
-            const diffOptions = document.getElementById('difficulty-options');
-            
-            if(hasTrigger) {
-                diffOptions.classList.remove('hidden');
-                diffOptions.classList.add('flex');
-            } else {
-                diffOptions.classList.remove('flex');
-                diffOptions.classList.add('hidden');
-            }
-        }
-
-        function selectDifficulty(val, element) {
-            document.querySelectorAll('#difficulty-group button').forEach(b => b.classList.remove('diff-selected'));
-            element.classList.add('diff-selected');
-            currentSelection.difficulty = val;
-        }
-
-        function clearAllLogs() {
-            document.getElementById("logList").innerHTML = "";
-            structuredMatchLogs = [];
-            counters = { totalFouls: 0, teamAFouls: 0, teamBFouls: 0, scoreHome: 0, scoreAway: 0 };
-            updateCounterUI();
-        }
-
-        function updateCounterUI() {
-            document.getElementById("foulCountTotal").textContent = counters.totalFouls;
-            document.getElementById("foulCountTeamA").textContent = counters.teamAFouls;
-            document.getElementById("foulCountTeamB").textContent = counters.teamBFouls;
-            document.getElementById("scoreHomeBox").textContent = counters.scoreHome;
-            document.getElementById("scoreAwayBox").textContent = counters.scoreAway;
-        }
-
-        function updateTimerDisplay() {
-            const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
-            const secs = String(seconds % 60).padStart(2, '0');
-            document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
-        }
-
-        function toggleTimer() {
-            const btn = document.getElementById("startTimerBtn");
-            if (isRunning) { 
-                clearInterval(timerInterval); 
-                btn.textContent = "Resume"; 
-                isRunning = false;
-            } else {
-                timerInterval = setInterval(() => { seconds++; updateTimerDisplay(); }, 1000);
-                btn.textContent = "Pause";
-                isRunning = true;
-            }
-        }
-
-        function openTimerModal() {
-            if (isRunning) toggleTimer();
-            document.getElementById('modalMins').value = Math.floor(seconds / 60);
-            document.getElementById('modalSecs').value = seconds % 60;
-            const modal = document.getElementById('timerModal');
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            modal.children[0].classList.remove('scale-95');
-        }
-
-        function closeTimerModal() {
-            const modal = document.getElementById('timerModal');
-            modal.classList.add('opacity-0', 'pointer-events-none');
-            modal.children[0].classList.add('scale-95');
-        }
-
-        function saveTimerModal() {
-            const m = parseInt(document.getElementById('modalMins').value, 10) || 0;
-            const s = parseInt(document.getElementById('modalSecs').value, 10) || 0;
-            seconds = (m * 60) + s;
-            updateTimerDisplay();
-            closeTimerModal();
-        }
-
-        function selectSingleRating(cat, val, el) {
-            document.querySelectorAll(`#rating-group button`).forEach(b => b.classList.remove('selected'));
-            el.classList.add('selected');
-            currentSelection.rating = val;
-        }
-        
-        function selectSingleWho(cat, val, el) {
-            document.querySelectorAll(`#who-group button`).forEach(b => b.classList.remove('selected'));
-            el.classList.add('selected');
-            currentSelection[cat] = val;
-        }
-
-        function toggleMulti(cat, val, el) {
-            if (currentSelection[cat].includes(val)) {
-                currentSelection[cat] = currentSelection[cat].filter(i => i !== val);
-                el.classList.remove('selected');
-            } else {
-                currentSelection[cat].push(val);
-                el.classList.add('selected');
-            }
-        }
-
-        function clearMulti(cat) {
-            currentSelection[cat] = [];
-            document.querySelectorAll(`#${cat}-group button, #more-incidents-container button`).forEach(b => b.classList.remove('selected', 'cmi-selected'));
-            document.getElementById('btnMoreIncidents').classList.remove('selected');
-            document.getElementById('more-incidents-container').classList.add('hidden');
-            document.getElementById('noFlagBtn').classList.add('hidden');
-            animateSlidePanel('foul-team-container', false);
-            document.getElementById('difficulty-options').classList.add('hidden');
-            currentSelection.foulTeam = null;
-            showOfficialAndEvaluationSections(true);
-        }
-
-        function toggleCMI() {
-            currentSelection.isCMI = !currentSelection.isCMI;
-            document.getElementById("cmiToggle").classList.toggle('cmi-selected', currentSelection.isCMI);
-        }
-
-        let activeOpenRowId = null;
-
-        function attachSwipeGestures(rowWrapper, logId) {
-            let entryNode = rowWrapper.querySelector('.log-entry');
-            let startX = 0, currentX = 0, isSwiping = false;
-
-            entryNode.addEventListener('touchstart', (e) => {
-                if (activeOpenRowId && activeOpenRowId !== logId) closeActiveSwipeRow();
-                startX = e.touches[0].clientX;
-                isSwiping = true;
-            }, { passive: true });
-
-            entryNode.addEventListener('touchmove', (e) => {
-                if (!isSwiping) return;
-                currentX = e.touches[0].clientX;
-                let diff = currentX - startX;
-                if (diff > 85) diff = 85;
-                if (diff < -85) diff = -85;
-                entryNode.style.transform = `translateX(${diff}px)`;
-            }, { passive: true });
-
-            entryNode.addEventListener('touchend', () => {
-                isSwiping = false;
-                let diff = currentX - startX;
-                if (diff < -35) {
-                    entryNode.style.transform = 'translateX(-75px)';
-                    activeOpenRowId = logId;
-                } else if (diff > 35) {
-                    entryNode.style.transform = 'translateX(75px)';
-                    activeOpenRowId = logId;
-                } else {
-                    entryNode.style.transform = 'translateX(0px)';
-                    if (activeOpenRowId === logId) activeOpenRowId = null;
-                }
-            });
-        }
-
-        function closeActiveSwipeRow() {
-            if (!activeOpenRowId) return;
-            let activeWrapper = document.getElementById(`row-${activeOpenRowId}`);
-            if (activeWrapper) {
-                let entry = activeWrapper.querySelector('.log-entry');
-                if (entry) entry.style.transform = 'translateX(0px)';
-            }
-            activeOpenRowId = null;
-        }
-
-        document.addEventListener('touchstart', (e) => {
-            if (!e.target.closest('.log-row-wrapper')) closeActiveSwipeRow();
-        }, { passive: true });
-
-        function deleteLogEntry(logId, eventType, infractingTeam) {
-            event.stopPropagation();
-            if (eventType === 'Goal') {
-                if (infractingTeam === config.teamAName) counters.scoreHome = Math.max(0, counters.scoreHome - 1);
-                else if (infractingTeam === config.teamBName) counters.scoreAway = Math.max(0, counters.scoreAway - 1);
-            } else if (eventType === 'Foul' || eventType.includes('Foul')) {
-                counters.totalFouls = Math.max(0, counters.totalFouls - 1);
-                if (infractingTeam === config.teamAName) counters.teamAFouls = Math.max(0, counters.teamAFouls - 1);
-                else if (infractingTeam === config.teamBName) counters.teamBFouls = Math.max(0, counters.teamBFouls - 1);
-            }
-            updateCounterUI();
-            structuredMatchLogs = structuredMatchLogs.filter(item => item.id !== logId);
-            let targetRow = document.getElementById(`row-${logId}`);
-            if (targetRow) targetRow.remove();
-            activeOpenRowId = null;
-        }
-
-        function editLogEntryNote(logId) {
-            event.stopPropagation();
-            let matchedRecord = structuredMatchLogs.find(item => item.id === logId);
-            if (!matchedRecord) return;
-
-            editingLogIdTarget = logId;
-            document.getElementById('modalNoteText').value = matchedRecord.notes;
-            
-            const modal = document.getElementById('editNoteModal');
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            modal.children[0].classList.remove('scale-95');
-            closeActiveSwipeRow();
-        }
-
-        function closeEditNoteModal() {
-            const modal = document.getElementById('editNoteModal');
-            modal.classList.add('opacity-0', 'pointer-events-none');
-            modal.children[0].classList.add('scale-95');
-            editingLogIdTarget = null;
-        }
-
-        function saveEditNoteModal() {
-            if (!editingLogIdTarget) return;
-            let matchedRecord = structuredMatchLogs.find(item => item.id === editingLogIdTarget);
-            if (matchedRecord) {
-                matchedRecord.notes = document.getElementById('modalNoteText').value.trim();
-                let noteElementBox = document.getElementById(`note-box-${editingLogIdTarget}`);
-                if (noteElementBox) {
-                    if (matchedRecord.notes) {
-                        noteElementBox.innerHTML = `"${matchedRecord.notes}"`;
-                        noteElementBox.className = "text-slate-400 italic mt-1 text-[10px]";
-                    } else {
-                        noteElementBox.innerHTML = "";
-                        noteElementBox.className = "";
-                    }
-                }
-            }
-            closeEditNoteModal();
-        }
-
-        function logEvent() {
-            const list = document.getElementById("logList");
-            const timestamp = document.getElementById("timerDisplay").textContent;
-            const noteContent = document.getElementById('quickNote').value || '';
-            const uniqueLogId = Date.now();
-            
-            let source = [...currentSelection.what];
-            const hasGoal = source.includes('Goal');
-            const hasFoul = source.includes('Foul');
-            const targetTeam = currentSelection.foulTeam || 'Unknown Team';
-
-            const rowWrapper = document.createElement("div");
-            rowWrapper.id = `row-${uniqueLogId}`;
-            rowWrapper.className = "log-row-wrapper shadow-sm";
-
-            rowWrapper.innerHTML = `
-                <div class="swipe-action-container">
-                    <div onclick="editLogEntryNote(${uniqueLogId})" class="swipe-action-btn bg-blue-600 rounded-l-xl">Edit</div>
-                    <div onclick="deleteLogEntry(${uniqueLogId}, '${hasGoal ? 'Goal' : (hasFoul ? 'Foul' : 'Misc')}', '${targetTeam}')" class="swipe-action-btn bg-red-600 rounded-r-xl">Delete</div>
-                </div>
-                <div class="log-entry p-3 text-slate-100 border-l-4"></div>
-            `;
-            
-            const entry = rowWrapper.querySelector('.log-entry');
-
-            if (hasGoal) {
-                if (currentSelection.foulTeam === config.teamAName) counters.scoreHome++; 
-                else if (currentSelection.foulTeam === config.teamBName) counters.scoreAway++;
-                updateCounterUI();
-
-                const currentScoreString = `${counters.scoreHome} - ${counters.scoreAway}`;
-                entry.style.borderColor = "#10b981";
-                entry.innerHTML = `
-                    <div class="flex justify-between font-bold text-slate-200 items-center">
-                        <span class="flex items-center text-green-400 font-black tracking-wide">${timestamp} | Goal (${targetTeam}) ⚽</span>
-                        <span class="text-slate-400 font-mono text-xs bg-slate-900 px-2 py-0.5 rounded border border-slate-800">${currentScoreString}</span>
-                    </div>
-                    <div id="note-box-${uniqueLogId}" class="${noteContent ? 'text-slate-400 italic mt-1 text-[10px]' : ''}">${noteContent ? `"${noteContent}"` : ''}</div>
-                `;
-
-                structuredMatchLogs.push({
-                    id: uniqueLogId, time: timestamp, officialRole: 'N/A', officialName: 'N/A', coords: '',
-                    incidents: `Goal (${targetTeam})`, teamInvolved: targetTeam, difficulty: 'NA',
-                    evaluation: `Score: ${currentScoreString}`, cmi: 'NO', notes: noteContent
-                });
-
-                list.insertBefore(rowWrapper, list.firstChild);
-                attachSwipeGestures(rowWrapper, uniqueLogId);
-                resetUI();
-                return;
-            }
-
-            if (hasFoul && source.length === 1) {
-                counters.totalFouls++;
-                if (currentSelection.foulTeam === config.teamAName) counters.teamAFouls++; 
-                else if (currentSelection.foulTeam === config.teamBName) counters.teamBFouls++;
-                updateCounterUI();
-
-                entry.style.borderColor = "#64748b";
-                entry.innerHTML = `
-                    <div class="flex justify-between font-bold text-slate-200">
-                        <span class="text-slate-300 font-black tracking-wide">${timestamp} | Foul (${targetTeam})</span>
-                    </div>
-                    <div id="note-box-${uniqueLogId}" class="${noteContent ? 'text-slate-400 italic mt-1 text-[10px]' : ''}">${noteContent ? `"${noteContent}"` : ''}</div>
-                `;
-
-                structuredMatchLogs.push({
-                    id: uniqueLogId, time: timestamp, officialRole: 'N/A', officialName: 'N/A', coords: '',
-                    incidents: 'Foul', teamInvolved: targetTeam, difficulty: 'RTN',
-                    evaluation: 'N/A', cmi: 'NO', notes: noteContent
-                });
-
-                list.insertBefore(rowWrapper, list.firstChild);
-                attachSwipeGestures(rowWrapper, uniqueLogId);
-                resetUI();
-                return;
-            }
-
-            if (currentSelection.isCMI) entry.style.borderColor = "#ef4444";
-            else if (source.includes('Yellow')) entry.style.borderColor = "#eab308";
-            else entry.style.borderColor = "#3b82f6";
-
-            let cardIcons = "";
-            if (source.includes('2nd Yellow')) {
-                cardIcons = " 🟨🟨=🟥";
-            } else if (source.includes('Yellow')) {
-                cardIcons = " 🟨";
-            } else if (source.includes('Red')) {
-                cardIcons = " 🟥";
-            }
-
-            let displayItems = [];
-            const hasOffside = source.includes('Offside') || source.includes('No Flag');
-
-            if (source.includes('Foul')) { 
-                counters.totalFouls++;
-                if (currentSelection.foulTeam === config.teamAName) counters.teamAFouls++; 
-                else if (currentSelection.foulTeam === config.teamBName) counters.teamBFouls++;
-                updateCounterUI();
-                displayItems.push(`Foul (${targetTeam})`); 
-                source = source.filter(i => i !== 'Foul'); 
-            }
-
-            if (source.includes('Offside')) { 
-                displayItems.push(source.includes('No Flag') ? 'Offside (Flag Down)' : 'Offside'); 
-                source = source.filter(i => i !== 'Offside' && i !== 'No Flag');
-            }
-            displayItems = displayItems.concat(source);
-
-            let role = 'REF', assignedName = config.refName;
-            if (currentSelection.who === 'AR1') { role = 'AR1'; assignedName = config.ar1Name; }
-            if (currentSelection.who === 'AR2') { role = 'AR2'; assignedName = config.ar2Name; }
-            if (currentSelection.who === '4th') { role = '4th'; assignedName = config.fourthName; }
-
-            const compoundIncidents = displayItems.join(" + ");
-            const metricDiff = currentSelection.difficulty || 'NA';
-            const metricRating = currentSelection.rating || 'UNRATED';
-
-            structuredMatchLogs.push({
-                id: uniqueLogId, time: timestamp, officialRole: role, officialName: assignedName, coords: '',
-                incidents: compoundIncidents, teamInvolved: currentSelection.foulTeam || 'N/A',
-                difficulty: metricDiff, evaluation: metricRating, cmi: currentSelection.isCMI ? 'YES' : 'NO', notes: noteContent
-            });
-
-            entry.innerHTML = `
-                <div class="flex justify-between font-bold text-slate-200">
-                    <span class="tracking-wide">${timestamp} | ${role} (${assignedName})${hasOffside ? ' 🚩' : ''}${cardIcons}</span>
-                </div>
-                <div class="text-slate-300 mt-1 font-sans text-xs">
-                    ${compoundIncidents} [${metricDiff}] &mdash; <span class="italic font-black text-blue-400">${metricRating}</span> 
-                    ${currentSelection.isCMI ? '<b class="text-red-400 ml-1 bg-red-500/10 px-1 rounded">[CMI]</b>' : ''}
-                </div>
-                <div id="note-box-${uniqueLogId}" class="${noteContent ? 'text-slate-400 italic mt-1 text-[10px]' : ''}">${noteContent ? `"${noteContent}"` : ''}</div>
-            `;
-            
-            list.insertBefore(rowWrapper, list.firstChild);
-            attachSwipeGestures(rowWrapper, uniqueLogId);
-            resetUI();
-        }
-
-        function exportToCSV() {
-            if (structuredMatchLogs.length === 0) return;
-            const forceText = (str) => {
-                if (!str) return '""';
-                return `"=""${String(str).replace(/"/g, '""')}"""`;
-            };
-            const csvHeaders = "Match Time,Official Position,Official Name,Field Coordinates,Incident Details,Infracting Team,Difficulty Tier,Evaluation,CMI Flag,Notes\n";
-            const csvRows = structuredMatchLogs.map(item => {
-                return [
-                    forceText(item.time), forceText(item.officialRole), forceText(item.officialName), forceText(item.coords),
-                    forceText(item.incidents), forceText(item.teamInvolved), forceText(item.difficulty), forceText(item.evaluation),
-                    forceText(item.cmi), forceText(item.notes)
-                ].join(",");
-            }).join("\n");
-
-            const blob = new Blob([csvHeaders + csvRows], { type: 'text/csv;charset=utf-8;' });
-            const blobUrl = URL.createObjectURL(blob);
-            const downloadLink = document.createElement("a");
-            downloadLink.setAttribute("href", blobUrl);
-            downloadLink.setAttribute("download", `Ref_Coach_Detailed_Report_${new Date().toISOString().slice(0,10)}.csv`);
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            document.body.removeChild(downloadLink);
-            URL.revokeObjectURL(blobUrl);
-        }
-
-        function resetUI() {
-            currentSelection = { who: null, what: [], foulTeam: null, rating: null, isCMI: false, coords: null, difficulty: null };
-            document.querySelectorAll('.selected, .cmi-selected, .diff-selected').forEach(el => el.classList.remove('selected', 'cmi-selected', 'diff-selected'));
-            document.querySelectorAll('#foul-team-group button').forEach(b => b.style.borderColor = 'transparent');
-            document.getElementById('noFlagBtn').classList.add('hidden');
-            document.getElementById('foul-team-container').classList.add('hidden');
-            document.getElementById('difficulty-options').classList.add('hidden');
-            document.getElementById('more-incidents-container').classList.add('hidden');
-            document.getElementById('quickNote').value = "";
-            showOfficialAndEvaluationSections(true);
-        }
-
-        function resetTimer() { 
-            if(confirm("Wipe everything and return to Setup Screen?")) { 
-                clearInterval(timerInterval); 
-                seconds = 0; isRunning = false; 
-                updateTimerDisplay(); 
-                document.getElementById("startTimerBtn").textContent = "Start";
-                clearAllLogs();
-                resetUI();
-                isMatchSessionActive = false; 
-
-                document.getElementById("logHistoryContainer").classList.remove("fullscreen-logs");
-                document.getElementById("matchScreen").classList.remove("light-theme");
-                document.getElementById("themeToggleBtn").textContent = "☀️";
-                document.getElementById("matchScreen").classList.add("hidden");
-                document.getElementById("setupScreen").classList.remove("hidden");
-            } 
-        }
-    </script>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>
