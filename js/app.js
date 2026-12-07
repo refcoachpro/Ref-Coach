@@ -1,7 +1,7 @@
 import * as store from './store.js';
 import * as sync from './sync.js';
 
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
