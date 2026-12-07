@@ -1,0 +1,92 @@
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+}
+.font-mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+
+/* INTERACTION PHYSICS */
+button {
+    touch-action: manipulation;
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+button:active { transform: scale(0.96); filter: brightness(1.15); }
+
+/* HIGHLIGHT STATES */
+.selected {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+    color: white !important;
+    border-color: #60a5fa !important;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+.diff-selected {
+    background: linear-gradient(135deg, #475569 0%, #334155 100%) !important;
+    color: white !important;
+    border-color: #94a3b8 !important;
+    box-shadow: 0 4px 12px rgba(71, 85, 105, 0.3);
+}
+.cmi-selected {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
+    color: white !important;
+    border-color: #f87171 !important;
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);
+}
+
+/* EXPANDABLE LOG DRAWER */
+#logHistoryContainer { transition: all 0.2s ease-out; }
+#logHistoryContainer.fullscreen-logs {
+    position: fixed !important;
+    top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+    height: 100dvh !important; max-height: 100dvh !important; min-height: 100dvh !important;
+    z-index: 50;
+    background-color: #020617 !important;
+    padding-top: env(safe-area-inset-top, 24px);
+    border-radius: 0px !important;
+}
+
+/* SWIPE ROWS */
+.log-row-wrapper { position: relative; overflow: hidden; border-radius: 12px; flex-shrink: 0; }
+.log-entry {
+    position: relative; z-index: 10;
+    transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+    background-color: #1e293b; border-left-width: 5px; min-height: 58px;
+}
+.swipe-action-container {
+    position: absolute; inset: 0;
+    display: flex; justify-content: space-between; align-items: center; z-index: 1;
+}
+.swipe-action-btn {
+    height: 100%; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 11px; text-transform: uppercase; width: 75px; color: white;
+    letter-spacing: 0.05em;
+}
+
+/* OVERLAYS */
+.modal-overlay {
+    background-color: rgba(2, 6, 23, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity 0.25s ease;
+}
+
+/* LIGHT THEME (match screen) */
+#matchScreen.light-theme { background-color: #f1f5f9 !important; color: #0f172a !important; }
+#matchScreen.light-theme header { background-color: #ffffff !important; border-color: #e2e8f0 !important; color: #0f172a !important; }
+#matchScreen.light-theme header button:not(#startTimerBtn) { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #475569 !important; }
+#matchScreen.light-theme .premium-card { background-color: rgba(255, 255, 255, 0.8) !important; border-color: #e2e8f0 !important; }
+#matchScreen.light-theme h2 { color: #64748b !important; }
+#matchScreen.light-theme #who-group button:not(.selected),
+#matchScreen.light-theme #what-group button:not(.selected),
+#matchScreen.light-theme #more-incidents-container button.bg-slate-900:not(.selected) {
+    background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #334155 !important;
+}
+#matchScreen.light-theme #foul-counter-dashboard { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+#matchScreen.light-theme #foul-counter-dashboard span { color: #64748b !important; }
+#matchScreen.light-theme #foulCountTotal { color: #0f172a !important; }
+#matchScreen.light-theme #quickNote { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+#matchScreen.light-theme .log-entry { background-color: #ffffff !important; color: #334155 !important; box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+#matchScreen.light-theme .log-entry .text-slate-200 { color: #0f172a !important; }
+#matchScreen.light-theme .log-entry .text-slate-300 { color: #334155 !important; }
+#matchScreen.light-theme #rating-group button:not(.selected):not(.cmi-selected) { background-color: #ffffff !important; border-color: #cbd5e1 !important; }
+
+#toast.show { opacity: 1; }
