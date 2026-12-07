@@ -2,7 +2,7 @@
 
 Live referee-assessment logger for match observers. Installable PWA that works offline at the field, with optional Google sign-in to sync matches across devices (Firebase).
 
-Live: https://turanozd.github.io/Ref-Coach/
+Live: https://refcoachpro.github.io/Ref-Coach/
 
 ## Install on your phone
 - **iPhone (Safari):** open the link → Share → *Add to Home Screen*.
