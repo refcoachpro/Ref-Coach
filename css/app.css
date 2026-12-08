@@ -1,3 +1,6 @@
+/* Ref Coach – "Stadium" look. Colours come from css/theme.css variables, so
+   switching <html data-theme="day"> flips the whole app between night and day. */
+
 body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
@@ -5,88 +8,106 @@ body {
 }
 .font-mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
 
-/* INTERACTION PHYSICS */
-button {
-    touch-action: manipulation;
-    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-button:active { transform: scale(0.96); filter: brightness(1.15); }
+:root { --pitch: #14532d; --pitch-2: #166534; --pitch-line: rgba(255,255,255,.14); }
+:root[data-theme="day"] { --pitch: #15803d; --pitch-2: #16a34a; }
 
-/* HIGHLIGHT STATES */
-.selected {
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
-    color: white !important;
-    border-color: #60a5fa !important;
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-}
-.diff-selected {
-    background: linear-gradient(135deg, #475569 0%, #334155 100%) !important;
-    color: white !important;
-    border-color: #94a3b8 !important;
-    box-shadow: 0 4px 12px rgba(71, 85, 105, 0.3);
-}
-.cmi-selected {
-    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
-    color: white !important;
-    border-color: #f87171 !important;
-    box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);
-}
+/* INTERACTION */
+button { touch-action: manipulation; transition: background-color .15s, border-color .15s, color .15s, transform .12s; }
+button:active { transform: scale(0.96); }
 
-/* EXPANDABLE LOG DRAWER */
+/* ---------- scoreboard header (fixed colours in both themes) ---------- */
+.stadium-header {
+    background: var(--pitch);
+    background-image: repeating-linear-gradient(90deg, transparent 0 34px, rgba(255,255,255,.035) 34px 68px);
+    color: #fff;
+    border-bottom: 1px solid var(--pitch-line);
+}
+.stadium-header .hdr-sub { color: rgba(220, 252, 231, .85); }
+.hdr-btn {
+    height: 34px; padding: 0 12px; border-radius: 10px;
+    background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.18);
+    font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+}
+.hdr-icon { width: 34px; padding: 0; }
+.hdr-primary { background: #fff; color: var(--pitch); border-color: #fff; }
+.theme-icon-moon { display: none; }
+:root[data-theme="day"] .theme-icon-sun { display: none; }
+:root[data-theme="day"] .theme-icon-moon { display: block; }
+.score-digit { font-size: 17px; line-height: 1.2; }
+
+/* ---------- section labels ---------- */
+.sec-label { font-size: 12px; font-weight: 700; color: rgb(var(--c-green-400)); margin: 0 0 6px; letter-spacing: .01em; }
+
+/* ---------- tiles (all match-screen buttons) ---------- */
+.tile {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    border-radius: 12px; font-weight: 800;
+    background: rgb(var(--c-slate-900)); color: rgb(var(--c-slate-100));
+    border: 1px solid rgb(var(--c-slate-800));
+}
+:root[data-theme="day"] .tile { box-shadow: 0 1px 2px rgba(16, 26, 20, .06); }
+.tile-sm { min-height: 46px; font-size: 13px; padding: 4px; }
+.tile-md { height: 46px; font-size: 14px; }
+.tile-lg { height: 56px; font-size: 15px; }
+.tile-kicker { font-size: 11px; font-weight: 700; color: rgb(var(--c-slate-400)); }
+.tile-yellow { background: #facc15; color: #422006; border-color: #eab308; }
+.tile-red { background: #dc2626; color: #fff; border-color: #b91c1c; }
+.tile-goal { background: rgb(var(--c-green-800)); color: rgb(var(--c-green-100)); border-color: rgb(var(--c-green-700)); }
+:root[data-theme="day"] .tile-goal { background: #dcfce7; color: #14532d; border-color: #86efac; }
+.card-chip { width: 11px; height: 15px; border-radius: 2px; display: inline-block; background: currentColor; opacity: .9; }
+.tile-yellow .card-chip { background: #422006; opacity: .25; }
+.tile-red .card-chip { background: #fff; opacity: .5; }
+.team-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(127,127,127,.5); }
+
+/* rating chips: outlined in their tone, solid when selected */
+.rate { background: rgb(var(--c-slate-900)); }
+.rate-green  { color: rgb(var(--c-green-400));  border-color: rgb(var(--c-green-500) / .7); }
+.rate-orange { color: rgb(var(--c-orange-400)); border-color: rgb(var(--c-orange-500) / .7); }
+.rate-amber  { color: rgb(var(--c-amber-400));  border-color: rgb(var(--c-amber-500) / .7); }
+.rate-red    { color: rgb(var(--c-red-400));    border-color: rgb(var(--c-red-500) / .7); }
+
+/* ---------- selection states ---------- */
+.selected { background: #16a34a !important; color: #fff !important; border-color: #4ade80 !important; box-shadow: 0 4px 14px rgba(22,163,74,.3); }
+.selected .tile-kicker { color: rgba(255,255,255,.8) !important; }
+.tile-yellow.selected { background: #fde047 !important; color: #422006 !important; border-color: #fff !important; box-shadow: 0 0 0 3px #16a34a; }
+.tile-red.selected { background: #ef4444 !important; color: #fff !important; border-color: #fff !important; box-shadow: 0 0 0 3px #16a34a; }
+.rate-orange.selected { background: #ea580c !important; border-color: #fb923c !important; box-shadow: 0 4px 14px rgba(234,88,12,.3); }
+.rate-amber.selected  { background: #d97706 !important; border-color: #fbbf24 !important; box-shadow: 0 4px 14px rgba(217,119,6,.3); }
+.diff-selected { background: #475569 !important; color: #fff !important; border-color: #94a3b8 !important; }
+.cmi-selected { background: #dc2626 !important; color: #fff !important; border-color: #f87171 !important; box-shadow: 0 0 18px rgba(239,68,68,.45); }
+
+/* ---------- log drawer ---------- */
 #logHistoryContainer { transition: all 0.2s ease-out; }
 #logHistoryContainer.fullscreen-logs {
-    position: fixed !important;
-    top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+    position: fixed !important; inset: 0 !important;
     height: 100dvh !important; max-height: 100dvh !important; min-height: 100dvh !important;
-    z-index: 50;
-    background-color: #020617 !important;
-    padding-top: env(safe-area-inset-top, 24px);
-    border-radius: 0px !important;
+    z-index: 50; background-color: rgb(var(--c-slate-950)) !important;
+    padding-top: env(safe-area-inset-top, 24px); border-radius: 0 !important;
 }
-
-/* SWIPE ROWS */
 .log-row-wrapper { position: relative; overflow: hidden; border-radius: 12px; flex-shrink: 0; }
 .log-entry {
-    position: relative; z-index: 10;
-    transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
-    background-color: #1e293b; border-left-width: 5px; min-height: 58px;
+    position: relative; z-index: 10; transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+    background-color: rgb(var(--c-slate-900)); border-left-width: 5px; min-height: 58px; font-size: 12px;
 }
-.swipe-action-container {
-    position: absolute; inset: 0;
-    display: flex; justify-content: space-between; align-items: center; z-index: 1;
-}
+:root[data-theme="day"] .log-entry { box-shadow: 0 1px 3px rgba(16,26,20,.08); }
+.swipe-action-container { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; z-index: 1; }
 .swipe-action-btn {
     height: 100%; display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 11px; text-transform: uppercase; width: 75px; color: white;
-    letter-spacing: 0.05em;
+    font-weight: 900; font-size: 12px; width: 75px; color: #fff;
 }
+.swipe-action-btn.bg-blue-600 { background: #2563eb !important; }
+.swipe-action-btn.bg-red-600 { background: #dc2626 !important; }
 
-/* OVERLAYS */
+/* ---------- overlays ---------- */
 .modal-overlay {
-    background-color: rgba(2, 6, 23, 0.75);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(2, 6, 4, 0.7);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     transition: opacity 0.25s ease;
 }
 
-/* LIGHT THEME (match screen) */
-#matchScreen.light-theme { background-color: #f1f5f9 !important; color: #0f172a !important; }
-#matchScreen.light-theme header { background-color: #ffffff !important; border-color: #e2e8f0 !important; color: #0f172a !important; }
-#matchScreen.light-theme header button:not(#startTimerBtn) { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #475569 !important; }
-#matchScreen.light-theme .premium-card { background-color: rgba(255, 255, 255, 0.8) !important; border-color: #e2e8f0 !important; }
-#matchScreen.light-theme h2 { color: #64748b !important; }
-#matchScreen.light-theme #who-group button:not(.selected),
-#matchScreen.light-theme #what-group button:not(.selected),
-#matchScreen.light-theme #more-incidents-container button.bg-slate-900:not(.selected) {
-    background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #334155 !important;
-}
-#matchScreen.light-theme #foul-counter-dashboard { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
-#matchScreen.light-theme #foul-counter-dashboard span { color: #64748b !important; }
-#matchScreen.light-theme #foulCountTotal { color: #0f172a !important; }
-#matchScreen.light-theme #quickNote { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
-#matchScreen.light-theme .log-entry { background-color: #ffffff !important; color: #334155 !important; box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
-#matchScreen.light-theme .log-entry .text-slate-200 { color: #0f172a !important; }
-#matchScreen.light-theme .log-entry .text-slate-300 { color: #334155 !important; }
-#matchScreen.light-theme #rating-group button:not(.selected):not(.cmi-selected) { background-color: #ffffff !important; border-color: #cbd5e1 !important; }
-
+.hidden { display: none !important; }
 #toast.show { opacity: 1; }
+.mic-btn { background: #facc15; color: #422006; }
+.save-btn { background: #16a34a; color: #fff; }
+#micBtn.listening { background: #dc2626; color: #fff; animation: micpulse 1.2s ease-in-out infinite; }
+@keyframes micpulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.5); } 50% { box-shadow: 0 0 0 10px rgba(220,38,38,0); } }
