@@ -1,7 +1,8 @@
 import * as store from './store.js';
 import * as sync from './sync.js';
+import * as RE from './refeval.js';
 
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.1.0';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
@@ -196,7 +197,7 @@ function getContrastColor(hexColor) {
 }
 
 // ---------------- screens ----------------
-const SCREENS = ['setupScreen', 'matchScreen', 'historyScreen', 'detailScreen'];
+const SCREENS = ['setupScreen', 'matchScreen', 'historyScreen', 'detailScreen', 'refevalScreen'];
 function show(screen) {
     SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== screen));
 }
@@ -700,10 +701,17 @@ function saveTimerModal() {
 // ---------------- CSV export ----------------
 function buildCSV(m) {
     const forceText = (str) => (!str ? '""' : `"=""${String(str).replace(/"/g, '""')}"""`);
-    const headers = 'Match Time,Official Position,Official Name,Field Coordinates,Incident Details,Infracting Team,Difficulty Tier,Evaluation,CMI Flag,Notes\n';
-    const rows = withRunningScore(m.logs).map(i => [
-        i.time, i.officialRole, i.officialName, i.coords, i.incidents, i.teamInvolved, i.difficulty, i.evaluation, i.cmi, i.notes
-    ].map(forceText).join(',')).join('\n');
+    const headers = 'Match Time,Official Position,Official Name,Field Coordinates,Incident Details,Infracting Team,Difficulty Tier,Evaluation,CMI Flag,Notes,' +
+        'RefEval CMI Type,RefEval Involvement,RefEval Information,RefEval Difficulty,RefEval Shared,RefEval Difficulty Reason,RefEval CRE Type,RefEval CRE Accuracy\n';
+    const rows = withRunningScore(m.logs).map(i => {
+        const cmi = i.kind === 'decision' && i.cmi === 'YES' ? RE.cmiFor(i) : null;
+        const cre = RE.isCreCandidate(i) ? RE.creFor(i) : null;
+        return [
+            i.time, i.officialRole, i.officialName, i.coords, i.incidents, i.teamInvolved, i.difficulty, i.evaluation, i.cmi, i.notes,
+            cmi?.type, cmi?.involvement, cmi?.information, cmi?.difficulty, cmi?.shared, cmi?.reason,
+            cre?.type, cre?.type ? cre.accuracy : ''
+        ].map(forceText).join(',');
+    }).join('\n');
     return headers + rows;
 }
 
@@ -787,7 +795,7 @@ async function renderHistory() {
         const k = computeCounters(m.logs);
         const decisions = m.logs.filter(l => l.kind === 'decision');
         const correct = decisions.filter(l => l.evaluation === 'Correct').length;
-        const incorrect = decisions.filter(l => l.evaluation === 'Incorrect').length;
+        const incorrect = decisions.filter(l => l.evaluation === 'Incorrect' || l.evaluation === 'Missed').length;
         const d = new Date(m.createdAt);
         return `
         <button data-id="${m.id}" class="history-item w-full text-left bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 flex flex-col gap-1.5">
@@ -820,7 +828,7 @@ function openDetail(m) {
     const k = computeCounters(m.logs);
     const decisions = m.logs.filter(l => l.kind === 'decision');
     const correct = decisions.filter(l => l.evaluation === 'Correct').length;
-    const incorrect = decisions.filter(l => l.evaluation === 'Incorrect').length;
+    const incorrect = decisions.filter(l => l.evaluation === 'Incorrect' || l.evaluation === 'Missed').length;
     const cmis = m.logs.filter(l => l.cmi === 'YES').length;
 
     $('detailTitle').textContent = `${c.teamAName} ${k.scoreHome} – ${k.scoreAway} ${c.teamBName}`;
@@ -856,6 +864,217 @@ function reuseDetailSetup() {
     detailMatch = null;
     $('presetStatus').textContent = 'Crew and teams copied from History.';
     show('setupScreen');
+}
+
+// ---------------- RefEval summary ----------------
+let reMatch = null;      // match shown on the RefEval screen
+let reOrigin = null;     // screen to return to
+let reSaveTimer = null;
+
+function openRefEvalLive() {
+    if (!match) return;
+    if (match.logs.length === 0) { toast('Log some events first'); return; }
+    $('logHistoryContainer').classList.remove('fullscreen-logs');
+    openRefEval(match, 'matchScreen');
+}
+function openRefEvalDetail() { if (detailMatch) openRefEval(detailMatch, 'detailScreen'); }
+
+function openRefEval(m, origin) {
+    reMatch = m;
+    reOrigin = origin;
+    m.refeval = m.refeval || { gameDifficulty: 'Normal', sections: {} };
+    m.refeval.sections = m.refeval.sections || {};
+    const c = m.config;
+    $('refevalSubtitle').textContent = `${c.teamAName} vs ${c.teamBName} · ${new Date(m.createdAt).toLocaleDateString()}`;
+    renderRefEval();
+    show('refevalScreen');
+    $('refevalBody').scrollTop = 0;
+}
+
+function closeRefEval() {
+    flushRefEvalSave();
+    const origin = reOrigin;
+    if (origin === 'detailScreen' && detailMatch) openDetail(detailMatch);
+    else if (origin === 'matchScreen' && match) { renderLogs(); show('matchScreen'); }
+    else show('setupScreen');
+    reMatch = null;
+}
+
+function scheduleRefEvalSave() {
+    clearTimeout(reSaveTimer);
+    reSaveTimer = setTimeout(flushRefEvalSave, 600);
+}
+function flushRefEvalSave() {
+    clearTimeout(reSaveTimer);
+    if (reMatch) persistMatch(reMatch);
+}
+
+const selectHTML = (options, value, attrs, { blank } = {}) => {
+    const opts = (blank ? [`<option value="">${escapeHTML(blank)}</option>`] : [])
+        .concat(options.map(o => `<option value="${escapeHTML(o)}"${o === value ? ' selected' : ''}>${escapeHTML(o)}</option>`));
+    return `<select ${attrs} class="re-input w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-2 text-[11px] text-slate-100 font-medium focus:outline-none focus:border-green-400">${opts.join('')}</select>`;
+};
+const fieldLabel = (t) => `<span class="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-1">${t}</span>`;
+const textareaHTML = (value, attrs, rows = 4) => `<textarea ${attrs} rows="${rows}" class="re-input w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-100 font-medium focus:outline-none focus:border-green-400 resize-y">${escapeHTML(value)}</textarea>`;
+
+function renderRefEval() {
+    const m = reMatch;
+    const c = m.config;
+    const parts = [];
+
+    parts.push(`
+        <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 flex flex-col gap-2">
+            <p class="text-[10px] text-slate-400 leading-snug">Values below use the exact RefEval option names. Adjust anything, then copy each official's section into the matching RefEval form. Edits save automatically.</p>
+            <div>${fieldLabel('Game Difficulty')}${selectHTML(RE.GAME_DIFFICULTY, m.refeval.gameDifficulty || 'Normal', 'data-scope="game"')}</div>
+        </div>`);
+
+    for (const role of RE.activeRoles(m)) {
+        const s = RE.sectionState(m, role);
+        const cats = RE.listFor(RE.CATEGORIES, role);
+        const roleLogs = m.logs.filter(l => l.kind === 'decision' && RE.roleOf(l) === role);
+        const cmis = roleLogs.filter(l => l.cmi === 'YES');
+        const cres = roleLogs.filter(RE.isCreCandidate);
+        const sec = [];
+
+        sec.push(`
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <span class="text-[9px] font-black text-green-400 uppercase tracking-widest block">${RE.ROLE_LABEL[role]}</span>
+                    <span class="text-sm font-black text-slate-100 truncate block">${escapeHTML(RE.officialName(c, role))}</span>
+                </div>
+                <button data-copy-role="${role}" class="bg-slate-800 border border-slate-700 text-slate-200 font-bold text-[10px] px-3 py-1.5 rounded-lg uppercase tracking-wider shrink-0">Copy</button>
+            </div>`);
+
+        if (cats.length) {
+            sec.push(`<div>${fieldLabel('General Performance (your score range)')}<div class="grid grid-cols-2 gap-2">` +
+                cats.map(cat => `<label class="block"><span class="text-[10px] text-slate-400 block mb-0.5">${escapeHTML(cat)}</span>${selectHTML(RE.SCORE_RANGES, s.categories[cat] || '', `data-scope="cat" data-role="${role}" data-key="${escapeHTML(cat)}"`, { blank: '—' })}</label>`).join('') +
+                `</div></div>`);
+        }
+
+        sec.push(`<div>${fieldLabel('Positive Areas')}${textareaHTML(s.positive, `data-scope="section" data-role="${role}" data-key="positive"`)}</div>`);
+        sec.push(`<div>${fieldLabel('Areas for Development')}${textareaHTML(s.development, `data-scope="section" data-role="${role}" data-key="development"`)}</div>`);
+
+        if (role === 'REF') {
+            const em = RE.eventMetrics(m.logs);
+            const cell = (v) => `<td class="py-1.5 text-center font-mono font-black text-slate-100">${v}</td>`;
+            sec.push(`<div>${fieldLabel('Event Metrics')}
+                <table class="w-full text-[10px] bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
+                    <thead><tr class="text-slate-500 uppercase"><th class="text-left p-1.5"></th><th class="p-1.5">Correctly Given</th><th class="p-1.5">Incorrectly Given</th><th class="p-1.5">Incorrectly Not Given</th></tr></thead>
+                    <tbody>
+                        <tr class="border-t border-slate-800"><td class="p-1.5 text-slate-300 font-bold">Cautions</td>${cell(em.cautions.correct)}${cell(em.cautions.incorrect)}${cell(em.cautions.missed)}</tr>
+                        <tr class="border-t border-slate-800"><td class="p-1.5 text-slate-300 font-bold">Send-Offs</td>${cell(em.sendOffs.correct)}${cell(em.sendOffs.incorrect)}${cell(em.sendOffs.missed)}</tr>
+                        <tr class="border-t border-slate-800"><td class="p-1.5 text-slate-300 font-bold">Penalty Kicks</td>${cell(em.penalties.correct)}${cell(em.penalties.incorrect)}${cell(em.penalties.missed)}</tr>
+                    </tbody>
+                </table></div>`);
+        }
+
+        sec.push(`<div>${fieldLabel(`Critical Match Incidents (${cmis.length})`)}` + (cmis.length ? '' : '<p class="text-[11px] text-slate-500 italic">None logged with the CMI flag.</p>') +
+            cmis.map(l => {
+                const x = RE.cmiFor(l);
+                const a = (key) => `data-scope="cmi" data-id="${l.id}" data-key="${key}"`;
+                return `<div class="bg-slate-950/60 border border-red-900/40 rounded-xl p-2.5 mb-2 flex flex-col gap-2">
+                    <div class="flex justify-between text-[11px]"><span class="font-mono font-black text-red-300">${escapeHTML(x.time)}</span><span class="text-slate-400 truncate ml-2">${escapeHTML(l.incidents)}</span></div>
+                    <div>${fieldLabel('Type')}${selectHTML(RE.listFor(RE.CMI_TYPES, role), x.type, a('type'))}</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>${fieldLabel('Involvement')}${selectHTML(RE.listFor(RE.INVOLVEMENT, role), x.involvement, a('involvement'), { blank: 'Select' })}</div>
+                        <div>${fieldLabel('Information')}${selectHTML(RE.listFor(RE.INFORMATION, role), x.information, a('information'), { blank: 'Select' })}</div>
+                        <div>${fieldLabel('Difficulty')}${selectHTML(RE.DIFFICULTY, x.difficulty, a('difficulty'))}</div>
+                        <div>${fieldLabel('Shared')}${selectHTML(RE.listFor(RE.SHARED, role), x.shared, a('shared'))}</div>
+                    </div>
+                    <div>${fieldLabel('Difficulty Reason')}${selectHTML(RE.reasonsFor(role, x.difficulty), x.reason, a('reason'))}</div>
+                    <div>${fieldLabel('Brief Description')}${textareaHTML(x.description, a('description'), 2)}</div>
+                </div>`;
+            }).join('') + `</div>`);
+
+        const creTypes = RE.listFor(RE.CRE_TYPES, role);
+        if (creTypes.length) {
+            sec.push(`<div>${fieldLabel(`Clear Refereeing Errors — candidates (${cres.length})`)}` +
+                (cres.length ? '<p class="text-[10px] text-slate-500 mb-1.5">Incorrect or missed decisions that weren\'t CMIs. Pick a type to include one; leave “Not a clear error” to skip.</p>' : '<p class="text-[11px] text-slate-500 italic">No incorrect or missed decisions logged.</p>') +
+                cres.map(l => {
+                    const x = RE.creFor(l);
+                    const a = (key) => `data-scope="cre" data-id="${l.id}" data-key="${key}"`;
+                    return `<div class="bg-slate-950/60 border ${x.type ? 'border-orange-800/60' : 'border-slate-800'} rounded-xl p-2.5 mb-2 flex flex-col gap-2">
+                        <div class="flex justify-between text-[11px]"><span class="font-mono font-black text-orange-300">${escapeHTML(x.time)}</span><span class="text-slate-400 truncate ml-2">${escapeHTML(l.incidents)} · ${escapeHTML(l.evaluation)}</span></div>
+                        <div>${fieldLabel('Type')}${selectHTML(creTypes, x.type, a('type'), { blank: 'Not a clear error' })}</div>
+                        ${x.type ? `<div>${fieldLabel('Accuracy/Action')}${selectHTML(RE.CRE_ACCURACY, x.accuracy, a('accuracy'))}</div>
+                        <div>${fieldLabel('Brief Description')}${textareaHTML(x.description, a('description'), 2)}</div>` : ''}
+                    </div>`;
+                }).join('') + `</div>`);
+        }
+
+        parts.push(`<section class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 flex flex-col gap-3">${sec.join('')}</section>`);
+    }
+
+    $('refevalBody').innerHTML = parts.join('');
+}
+
+function onRefEvalEdit(e) {
+    const el = e.target.closest('[data-scope]');
+    if (!el || !reMatch) return;
+    const { scope, role, key, id } = el.dataset;
+    const v = el.value;
+    const m = reMatch;
+    let rerender = false;
+
+    if (scope === 'game') m.refeval.gameDifficulty = v;
+    else if (scope === 'section' || scope === 'cat') {
+        // Only the edited field is stored; untouched text keeps auto-drafting from new log entries.
+        const sec = m.refeval.sections[role] = m.refeval.sections[role] || {};
+        if (scope === 'section') sec[key] = v;
+        else { sec.categories = { ...(sec.categories || {}), [key]: v }; }
+    } else if (scope === 'cmi' || scope === 'cre') {
+        const log = m.logs.find(l => l.id === id);
+        if (!log) return;
+        const prop = scope === 'cmi' ? 're' : 'cre';
+        log[prop] = { ...(log[prop] || {}), [key]: v };
+        if (scope === 'cmi' && key === 'difficulty') { delete log.re.reason; rerender = true; }
+        if (scope === 'cre' && key === 'type') rerender = true;
+    }
+    scheduleRefEvalSave();
+    if (rerender && e.type === 'change') {
+        const y = $('refevalBody').scrollTop;
+        renderRefEval();
+        $('refevalBody').scrollTop = y;
+    }
+}
+$('refevalBody').addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') onRefEvalEdit(e); });
+$('refevalBody').addEventListener('change', onRefEvalEdit);
+$('refevalBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-copy-role]');
+    if (b) copyText(RE.summaryText(reMatch, b.dataset.copyRole), `${RE.ROLE_LABEL[b.dataset.copyRole]} section copied`);
+});
+
+async function copyText(text, okMsg) {
+    try {
+        await navigator.clipboard.writeText(text);
+        toast(okMsg || 'Copied');
+    } catch {
+        // Fallback for browsers that block the async clipboard API
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast(okMsg || 'Copied'); } catch { toast('Copy failed: use Share instead'); }
+        ta.remove();
+    }
+}
+
+function copyRefEval() { if (reMatch) { flushRefEvalSave(); copyText(RE.summaryText(reMatch), 'RefEval summary copied'); } }
+
+function shareRefEval() {
+    if (!reMatch) return;
+    flushRefEvalSave();
+    const text = RE.summaryText(reMatch);
+    const c = reMatch.config;
+    const title = `RefEval – ${c.teamAName} vs ${c.teamBName}`;
+    if (navigator.share) navigator.share({ title, text }).catch(() => {});
+    else {
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${title.replace(/[^\w-]+/g, '_')}.txt`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 }
 
 // ---------------- account / sync UI ----------------
@@ -1000,6 +1219,7 @@ Object.assign(window, {
     selectDifficulty, selectFoulTeam, logEvent, toggleFullscreenLogs, exportLiveCSV, endMatch,
     closeEditNoteModal, saveEditNoteModal,
     openHistory, closeHistory, closeDetail, exportDetailCSV, deleteDetailMatch, reuseDetailSetup,
+    openRefEvalLive, openRefEvalDetail, closeRefEval, copyRefEval, shareRefEval,
     handleAccountButton
 });
 
