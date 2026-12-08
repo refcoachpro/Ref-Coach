@@ -4,7 +4,7 @@ import * as RE from './refeval.js';
 import * as voice from './voice.js';
 import * as gemini from './gemini.js';
 
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '2.4.2';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
@@ -666,7 +666,13 @@ async function startGeminiVoice() {
     } catch (e) {
         console.warn('Gemini voice failed', e);
         geminiFailedAt = Date.now();
-        showVoiceBar('Gemini unavailable', 'Tap the mic again to use the phone’s own recogniser, or type it.', '');
+        if (voice.voiceSupported() && match) {
+            // Go straight to the phone's own recogniser so you only have to repeat it once
+            toggleVoice();
+            setTimeout(() => { if (recognizer) $('voiceBarText').textContent = 'Gemini didn’t answer. Say it again now'; }, 50);
+        } else {
+            showVoiceBar('Gemini unavailable', 'Type it in the note box, or try again shortly.', '');
+        }
     }
 }
 

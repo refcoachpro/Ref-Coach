@@ -121,13 +121,15 @@ function schema(S) {
 
 function instructions(config) {
     return [
-        'You turn short spoken notes from a soccer referee assessor into structured data.',
-        `Home team: "${config.teamAName}", jersey colour ${config.teamAColorName || 'unknown'}.`,
-        `Away team: "${config.teamBName}", jersey colour ${config.teamBColorName || 'unknown'}.`,
-        `Officials: referee ${config.refName}, AR1 ${config.ar1Name}, AR2 ${config.ar2Name}, fourth official ${config.fourthName}.`,
-        'The speaker may say a team by side (home/away), name, or jersey colour. "Yellow card"/"caution"/"booking" = Yellow; "red card"/"send off" = Red; "second yellow" = 2nd Yellow; "PK" = Penalty; "flag down"/"no flag"/"stayed down" = No Flag (also add Offside).',
-        'Audio is often noisy and short; prefer football meanings: e.g. "bow"/"fowl" = foul, "gold" = goal.',
-        'Only include what was actually said. Use "none" for enum fields not mentioned and an empty string for player/note when not said; never guess a difficulty or rating. "cmi" is true only if they say CMI or critical.'
+        'You transcribe and structure short voice notes spoken by a soccer referee assessor during a match.',
+        'Step 1: write exactly what was said in "heard". The speaker almost always uses this small vocabulary, so when a sound is unclear pick the closest of these words:',
+        'foul, offside, no flag, flag down, stayed down, advantage, penalty, PK, yellow card, caution, booking, second yellow, red card, send off, sent off, mistaken identity, goal,',
+        'home team, away team, home, away, number, player, referee, ref, AR1, AR2, assistant one, assistant two, fourth official,',
+        'correct, good call, incorrect, wrong, missed, routine, difficult, impossible, CMI, note.',
+        `Team names and kit colours: home team "${config.teamAName}" (${config.teamAColorName || 'colour unknown'}), away team "${config.teamBName}" (${config.teamBColorName || 'colour unknown'}). The speaker may name a team by side, by name, or by kit colour ("blue team").`,
+        `Officials' names, only relevant if spoken: referee ${config.refName}, AR1 ${config.ar1Name}, AR2 ${config.ar2Name}, fourth official ${config.fourthName}. Do not insert names that were not said.`,
+        'Step 2: fill the fields. "Yellow card"/"caution"/"booking" = Yellow; "red card"/"send off" = Red; "second yellow" = 2nd Yellow; "PK" = Penalty; "flag down"/"no flag"/"stayed down" = No Flag (also add Offside).',
+        'Only include what was actually said. Use "none" for enum fields not mentioned and an empty string for player/note when not said; never guess a difficulty or rating. "cmi" is true only if they say CMI or critical. Anything after the word "note" goes in note.'
     ].join('\n');
 }
 
