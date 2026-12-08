@@ -1,6 +1,6 @@
 // Ref Coach service worker: makes the app open and work with no signal at the field.
 // Bump VERSION whenever you change any app file so phones pick up the update.
-const VERSION = 'v2.2.1';
+const VERSION = 'v2.3.0';
 const SHELL_CACHE = `refcoach-shell-${VERSION}`;
 const RUNTIME_CACHE = 'refcoach-runtime';
 
@@ -8,6 +8,7 @@ const SHELL = [
     './',
     './index.html',
     './manifest.webmanifest',
+    './css/theme.css',
     './css/tailwind.css',
     './css/app.css',
     './js/app.js',

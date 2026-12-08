@@ -1,9 +1,10 @@
 {
   "name": "ref-coach",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "private": true,
   "description": "Ref Coach Pro - referee assessment PWA",
   "scripts": {
+    "build:theme": "node src/gen-theme.cjs css/theme.css",
     "build:css": "tailwindcss -i ./src/tailwind.input.css -o ./css/tailwind.css --minify",
     "watch:css": "tailwindcss -i ./src/tailwind.input.css -o ./css/tailwind.css --watch",
     "serve": "npx --yes http-server -c-1 -p 8080 ."
