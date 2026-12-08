@@ -127,7 +127,7 @@ function instructions(config) {
         `Officials: referee ${config.refName}, AR1 ${config.ar1Name}, AR2 ${config.ar2Name}, fourth official ${config.fourthName}.`,
         'The speaker may say a team by side (home/away), name, or jersey colour. "Yellow card"/"caution"/"booking" = Yellow; "red card"/"send off" = Red; "second yellow" = 2nd Yellow; "PK" = Penalty; "flag down"/"no flag"/"stayed down" = No Flag (also add Offside).',
         'Audio is often noisy and short; prefer football meanings: e.g. "bow"/"fowl" = foul, "gold" = goal.',
-        'Only include what was actually said. Use "none" for anything not mentioned. "cmi" is true only if they say CMI or critical.'
+        'Only include what was actually said. Use "none" for enum fields not mentioned and an empty string for player/note when not said; never guess a difficulty or rating. "cmi" is true only if they say CMI or critical.'
     ].join('\n');
 }
 
@@ -182,7 +182,7 @@ export function toCommand(out) {
         rating: ['Correct', 'Incorrect', 'Missed'].includes(out.rating) ? out.rating : null,
         difficulty: { Routine: 'RTN', Difficult: 'DIF', Impossible: 'IMP' }[out.difficulty] || null,
         cmi: !!out.cmi,
-        note: (out.note || '').trim(),
+        note: /^(none|n\/a|null)?$/i.test((out.note || '').trim()) ? '' : out.note.trim(),
         raw: out.heard || ''
     };
     if (what.some(i => ['Penalty', 'Red', '2nd Yellow'].includes(i)) || (what.includes('Offside') && what.includes('Goal'))) p.cmi = true;

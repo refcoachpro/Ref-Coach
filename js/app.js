@@ -4,7 +4,7 @@ import * as RE from './refeval.js';
 import * as voice from './voice.js';
 import * as gemini from './gemini.js';
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.4.1';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {

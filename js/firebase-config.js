@@ -15,4 +15,4 @@ export const firebaseConfig = {
 export const appCheckSiteKey = "6Lf6-EEuAAAAADpBFumq_POtLYjK4JJHjCx0XXYs";
 
 // Gemini models tried in order for voice commands (fast first)
-export const geminiModels = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+export const geminiModels = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
