@@ -92,6 +92,7 @@
                 <div class="flex flex-col items-center">
                     <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Jersey</label>
                     <input type="color" id="setupTeamAColor" value="#3b82f6" class="w-12 h-11 bg-transparent border-0 cursor-pointer block rounded-lg overflow-hidden">
+                    <span id="setupTeamAColorName" class="text-[9px] text-slate-500 mt-0.5 lowercase"></span>
                 </div>
             </div>
             <div class="flex items-end gap-3">
@@ -102,6 +103,7 @@
                 <div class="flex flex-col items-center">
                     <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Jersey</label>
                     <input type="color" id="setupTeamBColor" value="#ef4444" class="w-12 h-11 bg-transparent border-0 cursor-pointer block rounded-lg overflow-hidden">
+                    <span id="setupTeamBColorName" class="text-[9px] text-slate-500 mt-0.5 lowercase"></span>
                 </div>
             </div>
         </div>
@@ -234,8 +236,8 @@
 
             <section>
                 <div class="flex gap-2">
-                    <input type="text" id="quickNote" placeholder="Enter match event notes..." class="flex-1 px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-900 text-white placeholder-slate-500 text-xs font-medium focus:outline-none focus:border-blue-500/80 shadow-inner transition-all">
-                    <button onclick="logEvent()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-black px-6 rounded-xl shadow-lg uppercase tracking-wider text-xs shadow-blue-500/10">Save</button>
+                    <input type="text" id="quickNote" enterkeyhint="done" placeholder='Notes, or type "yellow 16 blue team"' class="flex-1 px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-900 text-white placeholder-slate-500 text-xs font-medium focus:outline-none focus:border-blue-500/80 shadow-inner transition-all">
+                    <button onclick="submitEvent()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-black px-6 rounded-xl shadow-lg uppercase tracking-wider text-xs shadow-blue-500/10">Save</button>
                 </div>
             </section>
         </main>
@@ -325,6 +327,19 @@
                 <button onclick="saveEditNoteModal()" class="flex-1 bg-blue-500 text-white py-2.5 rounded-xl text-xs font-black uppercase tracking-wider">Update</button>
             </div>
         </div>
+    </div>
+
+    <!-- VOICE: floating mic + result bar (match screen only) -->
+    <button id="micBtn" onclick="toggleVoice()" aria-label="Log by voice" class="hidden fixed z-40 right-[max(16px,calc(50%-224px+16px))] bottom-[calc(env(safe-area-inset-bottom,0px)+176px)] w-14 h-14 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 text-slate-950 shadow-2xl shadow-green-500/30 flex items-center justify-center border-2 border-green-300/40">
+        <svg id="micIcon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/></svg>
+    </button>
+    <div id="voiceBar" class="hidden fixed z-40 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[416px] bottom-[calc(env(safe-area-inset-bottom,0px)+244px)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-3 flex items-start gap-3">
+        <div class="flex-1 min-w-0">
+            <span id="voiceBarLabel" class="text-[9px] font-black text-green-400 uppercase tracking-widest block">Listening…</span>
+            <span id="voiceBarText" class="text-xs font-bold text-slate-100 block break-words"></span>
+            <span id="voiceBarHeard" class="text-[10px] text-slate-500 italic block truncate"></span>
+        </div>
+        <button id="voiceUndoBtn" onclick="undoVoice()" class="hidden shrink-0 bg-slate-800 border border-slate-700 text-amber-300 text-[10px] font-black uppercase tracking-wider px-3 py-2 rounded-lg">Undo</button>
     </div>
 
     <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+180px)] z-[60] bg-slate-800 border border-slate-700 text-slate-100 text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90%] text-center"></div>

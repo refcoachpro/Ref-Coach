@@ -10,6 +10,12 @@ Live: https://refcoachpro.github.io/Ref-Coach/
 
 Open it once while online so it caches itself; after that it works with no signal.
 
+## Voice logging
+Tap the green mic on the match screen and say the event, e.g. *"foul home team"*, *"yellow card 16 blue team"*, *"goal white team"*, *"AR1 offside no flag correct"*, *"penalty blue correct difficult note keeper took the legs"*. It logs straight away; tap **Undo** on the banner to remove it.
+- Teams: home/away, the team name, or the jersey colour (the colour name shown under each jersey picker on Setup).
+- Optional words: official (ref, AR1, AR2, fourth), player number, correct/incorrect/missed, routine/difficult/impossible, CMI, and "note …" for free text.
+- No mic or no signal? Type the same phrase in the note box and press Save (keyboard dictation works too).
+
 ## Project layout
 ```
 index.html               markup for all screens

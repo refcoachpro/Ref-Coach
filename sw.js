@@ -1,6 +1,6 @@
 // Ref Coach service worker: makes the app open and work with no signal at the field.
 // Bump VERSION whenever you change any app file so phones pick up the update.
-const VERSION = 'v2.1.0';
+const VERSION = 'v2.2.0';
 const SHELL_CACHE = `refcoach-shell-${VERSION}`;
 const RUNTIME_CACHE = 'refcoach-runtime';
 
@@ -14,6 +14,7 @@ const SHELL = [
     './js/store.js',
     './js/sync.js',
     './js/refeval.js',
+    './js/voice.js',
     './js/firebase-config.js',
     './icons/icon-192.png',
     './icons/icon-512.png',
