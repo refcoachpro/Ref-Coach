@@ -2,8 +2,9 @@ import * as store from './store.js';
 import * as sync from './sync.js';
 import * as RE from './refeval.js';
 import * as voice from './voice.js';
+import * as gemini from './gemini.js';
 
-const APP_VERSION = '2.3.1';
+const APP_VERSION = '2.4.0';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
@@ -209,13 +210,15 @@ const SCREENS = ['setupScreen', 'matchScreen', 'historyScreen', 'detailScreen', 
 function show(screen) {
     SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== screen));
     if (screen !== 'matchScreen' && recognizer) { try { recognizer.abort(); } catch {} }
+    if (screen !== 'matchScreen' && geminiRec) { geminiRec.cancel(); }
+    if (screen === 'matchScreen') gemini.warmUp();
     updateMicVisibility();
 }
 
 function updateMicVisibility() {
     const onMatch = !$('matchScreen').classList.contains('hidden');
     const logsFull = $('logHistoryContainer').classList.contains('fullscreen-logs');
-    $('micBtn').classList.toggle('hidden', !(onMatch && !logsFull && voice.voiceSupported()));
+    $('micBtn').classList.toggle('hidden', !(onMatch && !logsFull && (voice.voiceSupported() || gemini.geminiAvailable())));
     if (!onMatch || logsFull) $('voiceBar').classList.add('hidden');
 }
 
@@ -617,9 +620,60 @@ function setMicListening(on) {
     $('micBtn').classList.toggle('listening', on);
 }
 
+// ---- Gemini path (online): record a clip, let Gemini understand it ----
+let geminiRec = null;
+let geminiFailedAt = 0;
+const useGemini = () => gemini.geminiAvailable() && Date.now() - geminiFailedAt > 120000;
+
+function micErrorMessage(e) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'Microphone access is blocked. Allow it in your browser settings.';
+    if (n === 'NotFoundError') return 'No microphone found.';
+    return 'Couldn’t start the microphone.';
+}
+
+async function startGeminiVoice() {
+    showVoiceBar('Starting mic…', 'One moment', '', { sticky: true });
+    setMicListening(true);
+    const rec = gemini.record({
+        onReady: () => {
+            showVoiceBar('Listening…', 'Speak now, e.g. “foul, home team”', '', { sticky: true });
+            try { navigator.vibrate && navigator.vibrate(25); } catch {}
+        },
+        onSpeechStart: () => { $('voiceBarText').textContent = 'Listening… pause when you’re done'; }
+    });
+    geminiRec = rec;
+    let wav;
+    try { wav = await rec.done; }
+    catch (e) { geminiRec = null; setMicListening(false); showVoiceBar('Voice', micErrorMessage(e)); return; }
+    geminiRec = null;
+    setMicListening(false);
+    if (!wav) { $('voiceBar').classList.add('hidden'); return; }
+
+    showVoiceBar('Understanding…', 'Gemini is listening back', '', { sticky: true });
+    try {
+        const ctx = { ...config, teamAColorName: voice.colorName(config.teamAColor), teamBColorName: voice.colorName(config.teamBColor) };
+        const out = await gemini.understand(wav, ctx);
+        let p = gemini.toCommand(out);
+        // If Gemini's fields came back empty, try the on-device parser on its transcript
+        if (!p.recognized && p.raw) { const lp = voice.parseCommand(p.raw, config); if (lp.recognized) p = lp; }
+        if (!match) return;
+        if (p.recognized) applyCommand(p, p.raw, 'Gemini');
+        else {
+            if (p.raw) $('quickNote').value = [$('quickNote').value, p.raw].filter(Boolean).join(' ');
+            showVoiceBar('Not logged', 'No incident heard' + (p.raw ? '; the text is in the note box.' : '.'), p.raw);
+        }
+    } catch (e) {
+        console.warn('Gemini voice failed', e);
+        geminiFailedAt = Date.now();
+        showVoiceBar('Gemini unavailable', 'Tap the mic again to use the phone’s own recogniser, or type it.', '');
+    }
+}
+
 function toggleVoice() {
-    if (recognizer) { stopVoice(); return; }
+    if (recognizer || geminiRec) { stopVoice(); return; }
     if (!match) return;
+    if (useGemini()) { startGeminiVoice(); return; }
     if (!voice.voiceSupported()) { toast('Voice input is not supported in this browser'); return; }
     showVoiceBar('Starting mic…', 'Wait for “Speak now”', '', { sticky: true });
     setMicListening(true);
@@ -658,6 +712,7 @@ function toggleVoice() {
 
 function stopVoice() {
     // Tapping the mic again finishes now and logs what was heard
+    if (geminiRec) { geminiRec.stop(); return; }
     if (recognizer) { try { recognizer.finish ? recognizer.finish() : recognizer.stop(); } catch {} }
 }
 

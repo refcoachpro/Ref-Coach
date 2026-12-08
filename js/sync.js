@@ -2,9 +2,9 @@
 // The app is fully usable without it; everything is saved locally first.
 // Firestore's persistent cache queues writes while offline and sends them when signal returns.
 
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, appCheckSiteKey } from './firebase-config.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/10.12.2';
+export const SDK = 'https://www.gstatic.com/firebasejs/13.4.0';
 
 let fb = null;          // loaded SDK modules + instances
 let user = null;
@@ -16,14 +16,30 @@ export const currentUser = () => user;
 
 function status(text, tone = 'muted') { listeners.status(text, tone); }
 
+let appPromise = null;
+// Shared Firebase app (+ App Check, which protects the Gemini voice feature)
+export function getFirebaseApp() {
+    if (!appPromise) appPromise = (async () => {
+        const appMod = await import(`${SDK}/firebase-app.js`);
+        const app = appMod.initializeApp(firebaseConfig);
+        if (appCheckSiteKey) {
+            try {
+                const ac = await import(`${SDK}/firebase-app-check.js`);
+                ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+            } catch (e) { console.warn('App Check unavailable', e); }
+        }
+        return app;
+    })().catch(e => { appPromise = null; throw e; });
+    return appPromise;
+}
+
 async function load() {
     if (fb) return fb;
-    const [appMod, authMod, fsMod] = await Promise.all([
-        import(`${SDK}/firebase-app.js`),
+    const [app, authMod, fsMod] = await Promise.all([
+        getFirebaseApp(),
         import(`${SDK}/firebase-auth.js`),
         import(`${SDK}/firebase-firestore.js`)
     ]);
-    const app = appMod.initializeApp(firebaseConfig);
     const auth = authMod.getAuth(app);
     let db;
     try {
