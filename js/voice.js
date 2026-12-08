@@ -60,15 +60,17 @@ export function parseCommand(raw, config) {
     s = s.replace(/\b(?:a\s?r|assistant(?: referee)?|line(?:s)?(?:man|woman|person)?|lino|flag)\s*(?:#|number\s*)?(1|one|won)\b/g, ' __ar1__ ')
          .replace(/\b(?:a\s?r|assistant(?: referee)?|line(?:s)?(?:man|woman|person)?|lino|flag)\s*(?:#|number\s*)?(2|two|to|too)\b/g, ' __ar2__ ')
          .replace(/\b(?:4th|fourth|forth)(?: official)?\b/g, ' __4th__ ')
-         .replace(/\b(?:2nd|second|two|2)\s+(?:yellow|caution|booking)s?\b/g, ' __2y__ ')
-         .replace(/\bdouble yellow\b/g, ' __2y__ ');
+         // Card phrases become tokens first, so "red card" / "yellow card" are never mistaken for a team colour
+         .replace(/\b(?:2nd|second|two|2)[\s-]*(?:yellow[\s-]*(?:cards?|car)?|yellowcards?|cautions?|bookings?|bookable offen[cs]e)\b|\bsecond[\s-]?yellow\b|\bdouble[\s-]?yellow\b|\btwo[\s-]?yellows\b/g, ' __2y__ ')
+         .replace(/\b(?:red[\s-]*(?:cards?|car|carded)|redcards?|straight[\s-]?red|send(?:ing)?[\s-]?(?:him |her |them |the player )?off|sendoff|sent[\s-]?off|dismiss(?:al|ed)?|eject(?:ion|ed)?|expelled)\b/g, ' __rc__ ')
+         .replace(/\b(?:yellow[\s-]*(?:cards?|car|carded)|yellowcards?|yellowed|caution(?:ed|s)?|book(?:ed|ing|ings)?)\b/g, ' __yc__ ');
 
     s = wordsToDigits(s);
 
     // ---- team (do this before card colours so "red team" isn't read as a red card) ----
     const teams = [
-        { key: 'A', name: (config.teamAName || 'Home').toLowerCase(), color: colorName(config.teamAColor || '#3b82f6'), side: ['home', 'host', 'hosts'] },
-        { key: 'B', name: (config.teamBName || 'Away').toLowerCase(), color: colorName(config.teamBColor || '#ef4444'), side: ['away', 'visitor', 'visitors', 'visiting', 'guest', 'guests'] }
+        { key: 'A', name: (config.teamAName || 'Home').toLowerCase(), color: colorName(config.teamAColor || '#3b82f6'), side: ['home', 'hometeam', 'host', 'hosts', 'host team', 'local'] },
+        { key: 'B', name: (config.teamBName || 'Away').toLowerCase(), color: colorName(config.teamBColor || '#ef4444'), side: ['away', 'awayteam', 'a way', 'visitor', 'visitors', 'visiting', 'visiting team', 'guest', 'guests', 'road', 'road team'] }
     ];
     const colorWordsFor = (t) => (COLOR_WORDS[t.color] || [t.color]).filter(Boolean);
     const otherColorWords = (t) => colorWordsFor(teams.find(x => x !== t));
@@ -107,8 +109,8 @@ export function parseCommand(raw, config) {
     const what = new Set();
     const add = (v) => what.add(v);
     if (s.includes('__2y__')) add('2nd Yellow');
-    if (/\b(?:red(?: card)?|send(?:ing)?[\s-]?off|sent off|dismiss(?:al|ed)?|ejection|ejected)\b/.test(s) && !what.has('2nd Yellow')) add('Red');
-    if (!what.has('2nd Yellow') && /\b(?:yellow(?: card)?|caution(?:ed)?|book(?:ed|ing)?|card(?:ed)?)\b/.test(s) && !what.has('Red')) add('Yellow');
+    if (!what.has('2nd Yellow') && (s.includes('__rc__') || /\bred\b/.test(s))) add('Red');
+    if (!what.has('2nd Yellow') && !what.has('Red') && (s.includes('__yc__') || /\b(?:yellow|card(?:ed)?)\b/.test(s))) add('Yellow');
     if (/\b(?:penalty(?: kick)?|pk|p k|spot kick)\b/.test(s)) add('Penalty');
     if (/\b(?:goal|scored|scores|score)\b/.test(s) && !/\b(?:goal\s*kick|goalkeeper|goalie|goal\s*line)\b/.test(s)) add('Goal');
     if (/\boff\s?sides?\b/.test(s)) add('Offside');

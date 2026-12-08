@@ -3,7 +3,7 @@ import * as sync from './sync.js';
 import * as RE from './refeval.js';
 import * as voice from './voice.js';
 
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.2.1';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
