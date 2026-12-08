@@ -15,6 +15,7 @@ Tap the green mic on the match screen and say the event, e.g. *"foul home team"*
 - Cards: "yellow card", "yellowcard", "caution", "booked"; "red card", "redcard", "send off", "sent off", "straight red"; "second yellow" / "second caution".
 - Teams: "home team" / "away team" (also home, away, visitors), the team name, or the jersey colour (the colour name shown under each jersey picker on Setup).
 - Optional words: official (ref, AR1, AR2, fourth), player number, correct/incorrect/missed, routine/difficult/impossible, CMI, and "note …" for free text.
+- Online, the mic uses **Gemini** (Firebase AI Logic, Agent Platform backend, protected by App Check with reCAPTCHA Enterprise): it records a short clip and Gemini returns the incident fields, knowing the team names and jersey colours. Offline it falls back to the phone's built-in recogniser.
 - No mic or no signal? Type the same phrase in the note box and press Save (keyboard dictation works too).
 
 ## Project layout
