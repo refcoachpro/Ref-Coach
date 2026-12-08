@@ -1,8 +1,9 @@
 import * as store from './store.js';
 import * as sync from './sync.js';
 import * as RE from './refeval.js';
+import * as voice from './voice.js';
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
@@ -148,6 +149,7 @@ function writeSetupForm(c) {
     $('setupTeamAColor').value = c.teamAColor;
     $('setupTeamBName').value = c.teamBName;
     $('setupTeamBColor').value = c.teamBColor;
+    updateColorNames();
 }
 
 function withDefaults(p) {
@@ -200,6 +202,15 @@ function getContrastColor(hexColor) {
 const SCREENS = ['setupScreen', 'matchScreen', 'historyScreen', 'detailScreen', 'refevalScreen'];
 function show(screen) {
     SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== screen));
+    if (screen !== 'matchScreen') stopVoice();
+    updateMicVisibility();
+}
+
+function updateMicVisibility() {
+    const onMatch = !$('matchScreen').classList.contains('hidden');
+    const logsFull = $('logHistoryContainer').classList.contains('fullscreen-logs');
+    $('micBtn').classList.toggle('hidden', !(onMatch && !logsFull && voice.voiceSupported()));
+    if (!onMatch || logsFull) $('voiceBar').classList.add('hidden');
 }
 
 function applyConfigToDashboard() {
@@ -280,7 +291,7 @@ function refreshResumeBanner() {
 }
 
 // ---------------- incident selection (ported 1:1 from original) ----------------
-function toggleFullscreenLogs() { $('logHistoryContainer').classList.toggle('fullscreen-logs'); }
+function toggleFullscreenLogs() { $('logHistoryContainer').classList.toggle('fullscreen-logs'); updateMicVisibility(); }
 
 function toggleMoreIncidents(el) {
     const panel = $('more-incidents-container');
@@ -534,6 +545,120 @@ function logEvent() {
     resetUI();
 }
 
+// ---------------- voice / text commands ----------------
+let recognizer = null;
+let lastVoiceLogId = null;
+let voiceBarTimer = null;
+
+function hasManualSelection() {
+    const s = currentSelection;
+    return s.what.length > 0 || !!s.who || !!s.rating || !!s.foulTeam || s.isCMI || !!s.difficulty;
+}
+
+// Save button / Enter key: if nothing is tapped but the note box has a command
+// ("yellow 16 blue team"), read it like a voice command.
+function submitEvent() {
+    if (!match) return;
+    const text = $('quickNote').value.trim();
+    if (!hasManualSelection() && text) {
+        const p = voice.parseCommand(text, config);
+        if (p.recognized) { applyCommand(p, text, 'Typed'); return; }
+    }
+    logEvent();
+}
+
+function applyCommand(p, heard, source = 'Voice') {
+    currentSelection = {
+        ...freshSelection(),
+        who: p.who,
+        what: p.what,
+        foulTeam: p.team,
+        rating: p.rating,
+        isCMI: p.cmi,
+        difficulty: p.difficulty
+    };
+    const noteParts = [];
+    if (p.player) noteParts.push(`#${p.player}`);
+    if (p.note) noteParts.push(p.note);
+    $('quickNote').value = noteParts.join(' ');
+    const before = match.logs.length;
+    logEvent();
+    if (match.logs.length > before) {
+        lastVoiceLogId = match.logs[match.logs.length - 1].id;
+        try { navigator.vibrate && navigator.vibrate(40); } catch {}
+        showVoiceBar(`${source} · logged ${match.logs[match.logs.length - 1].time}`, voice.describe(p, config), heard, { undo: true });
+    }
+}
+
+function showVoiceBar(label, text, heard = '', { undo = false, sticky = false } = {}) {
+    $('voiceBarLabel').textContent = label;
+    $('voiceBarText').textContent = text;
+    $('voiceBarHeard').textContent = heard ? `“${heard}”` : '';
+    $('voiceUndoBtn').classList.toggle('hidden', !undo);
+    $('voiceBar').classList.remove('hidden');
+    clearTimeout(voiceBarTimer);
+    if (!sticky) voiceBarTimer = setTimeout(() => $('voiceBar').classList.add('hidden'), undo ? 7000 : 4000);
+}
+
+function setMicListening(on) {
+    const b = $('micBtn');
+    b.classList.toggle('animate-pulse', on);
+    b.classList.toggle('from-red-500', on);
+    b.classList.toggle('to-rose-600', on);
+    b.classList.toggle('from-green-500', !on);
+    b.classList.toggle('to-emerald-600', !on);
+}
+
+function toggleVoice() {
+    if (recognizer) { stopVoice(); return; }
+    if (!match) return;
+    if (!voice.voiceSupported()) { toast('Voice input is not supported in this browser'); return; }
+    showVoiceBar('Listening…', 'Say e.g. “yellow card 16 blue team”', '', { sticky: true });
+    setMicListening(true);
+    recognizer = voice.listen({
+        onInterim: (t) => { $('voiceBarText').textContent = t; },
+        onFinal: (alts) => {
+            // Use the first alternative that contains a recognisable incident
+            let chosen = null, heard = alts[0];
+            for (const a of alts) { const p = voice.parseCommand(a, config); if (p.recognized) { chosen = p; heard = a; break; } }
+            if (chosen) applyCommand(chosen, heard, 'Voice');
+            else {
+                $('quickNote').value = [$('quickNote').value, heard].filter(Boolean).join(' ');
+                showVoiceBar('Not logged', 'No incident heard; the text is in the note box.', heard);
+            }
+        },
+        onError: (err) => {
+            const msg = { 'not-allowed': 'Microphone access is blocked. Allow it in your browser settings.', 'service-not-allowed': 'Microphone access is blocked. Allow it in your browser settings.', 'no-speech': 'Didn’t hear anything.', 'network': 'Voice needs a connection on this device. Type the command in the note box instead.', 'audio-capture': 'No microphone found.' }[err] || `Voice error: ${err}`;
+            if (err !== 'aborted') showVoiceBar('Voice', msg);
+        },
+        onEnd: (gotResult) => {
+            recognizer = null;
+            setMicListening(false);
+            if (!gotResult && $('voiceBarLabel').textContent === 'Listening…') $('voiceBar').classList.add('hidden');
+        }
+    });
+    if (!recognizer) setMicListening(false);
+}
+
+function stopVoice() {
+    if (recognizer) { try { recognizer.stop(); } catch {} }
+}
+
+function undoVoice() {
+    if (!match || !lastVoiceLogId) return;
+    deleteLogEntry(lastVoiceLogId);
+    lastVoiceLogId = null;
+    showVoiceBar('Undone', 'Last voice entry removed');
+}
+
+function updateColorNames() {
+    $('setupTeamAColorName').textContent = voice.colorName($('setupTeamAColor').value) || '';
+    $('setupTeamBColorName').textContent = voice.colorName($('setupTeamBColor').value) || '';
+}
+$('setupTeamAColor').addEventListener('input', updateColorNames);
+$('setupTeamBColor').addEventListener('input', updateColorNames);
+$('quickNote').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitEvent(); } });
+
 function logRowHTML(l, { swipe = true } = {}) {
     const noteBox = l.notes ? `<div class="text-slate-400 italic mt-1 text-[10px]">"${escapeHTML(l.notes)}"</div>` : '';
     let border, body;
@@ -557,7 +682,7 @@ function logRowHTML(l, { swipe = true } = {}) {
                 <span class="tracking-wide">${escapeHTML(l.time)} | ${escapeHTML(l.officialRole)} (${escapeHTML(l.officialName)})${l.offside ? ' 🚩' : ''}${l.cardIcons || ''}</span>
             </div>
             <div class="text-slate-300 mt-1 font-sans text-xs">
-                ${escapeHTML(l.incidents)} [${escapeHTML(l.difficulty)}] &mdash; <span class="italic font-black text-blue-400">${escapeHTML(l.evaluation)}</span>
+                ${escapeHTML(l.incidents)}${l.teamInvolved && l.teamInvolved !== 'N/A' && !String(l.incidents).includes('(' + l.teamInvolved + ')') ? ` · ${escapeHTML(l.teamInvolved)}` : ''} [${escapeHTML(l.difficulty)}] &mdash; <span class="italic font-black text-blue-400">${escapeHTML(l.evaluation)}</span>
                 ${l.cmi === 'YES' ? '<b class="text-red-400 ml-1 bg-red-500/10 px-1 rounded">[CMI]</b>' : ''}
             </div>${noteBox}`;
     }
@@ -1187,6 +1312,7 @@ window.addEventListener('offline', () => { if (sync.currentUser()) setSyncStatus
 async function boot() {
     $('appVersion').textContent = `v${APP_VERSION}`;
     applyTheme(store.getTheme());
+    updateColorNames();
     updateMatchCounterUI();
     refreshPresetStatus();
 
@@ -1220,6 +1346,7 @@ Object.assign(window, {
     closeEditNoteModal, saveEditNoteModal,
     openHistory, closeHistory, closeDetail, exportDetailCSV, deleteDetailMatch, reuseDetailSetup,
     openRefEvalLive, openRefEvalDetail, closeRefEval, copyRefEval, shareRefEval,
+    submitEvent, toggleVoice, undoVoice,
     handleAccountButton
 });
 
