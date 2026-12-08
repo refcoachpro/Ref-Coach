@@ -3,7 +3,7 @@ import * as sync from './sync.js';
 import * as RE from './refeval.js';
 import * as voice from './voice.js';
 
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.3.0';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
@@ -160,7 +160,7 @@ function withDefaults(p) {
 
 function savePreset() {
     persistSettings({ preset: readSetupForm() });
-    $('presetStatus').textContent = `Preset saved successfully at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}!`;
+    $('presetStatus').textContent = `Preset saved at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}!`;
 }
 
 function loadPreset() {
@@ -168,27 +168,33 @@ function loadPreset() {
     if (!preset) { $('presetStatus').textContent = 'No saved preset yet.'; return; }
     config = withDefaults(preset);
     writeSetupForm(config);
-    $('presetStatus').textContent = 'Preloaded dashboard profile successfully imported.';
+    $('presetStatus').textContent = 'Preset loaded.';
 }
 
 function refreshPresetStatus() {
-    if (store.getSettings().preset) $('presetStatus').textContent = 'Saved configuration profile is available to load.';
+    if (store.getSettings().preset) $('presetStatus').textContent = 'You have a saved preset. Tap Load preset to use it.';
 }
 
 // ---------------- theme ----------------
+// 'night' (stadium dark, default) or 'day' (bright, high contrast for sunlight)
+const isDay = () => document.documentElement.getAttribute('data-theme') === 'day';
 function applyTheme(t) {
-    $('matchScreen').classList.toggle('light-theme', t === 'light');
-    $('themeToggleBtn').textContent = t === 'light' ? '🌙' : '☀️';
+    const day = t === 'day' || t === 'light'; // 'light' = value saved by older versions
+    document.documentElement.toggleAttribute('data-theme', false);
+    if (day) document.documentElement.setAttribute('data-theme', 'day');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', day ? '#15803d' : '#14532d');
+    document.querySelectorAll('[aria-label="Switch day or night mode"]').forEach(b => b.title = day ? 'Switch to night mode' : 'Switch to day mode');
 }
 function toggleTheme() {
-    const next = $('matchScreen').classList.contains('light-theme') ? 'dark' : 'light';
+    const next = isDay() ? 'night' : 'day';
     store.setTheme(next);
     applyTheme(next);
-    // Re-apply team selection border colour for new theme
     document.querySelectorAll('#foul-team-group button').forEach(b => {
-        if (b.style.borderColor && b.style.borderColor !== 'transparent') b.style.borderColor = next === 'light' ? '#000000' : '#ffffff';
+        if (b.style.borderColor && b.style.borderColor !== 'transparent') b.style.borderColor = teamSelectBorder();
     });
 }
+const teamSelectBorder = () => isDay() ? '#101a14' : '#ffffff';
 
 function getContrastColor(hexColor) {
     const hex = hexColor.replace('#', '');
@@ -230,6 +236,13 @@ function applyConfigToDashboard() {
     b.textContent = config.teamBName;
     b.style.backgroundColor = config.teamBColor;
     b.style.color = getContrastColor(config.teamBColor);
+
+    // Scoreboard and foul counters wear the team colours
+    const paint = (el, color) => { el.style.backgroundColor = color; el.style.color = getContrastColor(color); };
+    paint($('scoreHomeBox'), config.teamAColor);
+    paint($('scoreAwayBox'), config.teamBColor);
+    $('foulDotA').style.backgroundColor = config.teamAColor;
+    $('foulDotB').style.backgroundColor = config.teamBColor;
 }
 
 async function commitSetup() {
@@ -283,10 +296,10 @@ function refreshResumeBanner() {
         const { scoreHome, scoreAway } = computeCounters(match.logs);
         $('resumeBannerText').textContent = `${c.teamAName} ${scoreHome} – ${scoreAway} ${c.teamBName} · ${fmtTime(elapsedSeconds())} · ${match.logs.length} events`;
         banner.classList.remove('hidden');
-        $('commitSetupBtn').innerHTML = 'Return to Match Dashboard &rarr;';
+        $('commitSetupBtn').innerHTML = 'Back to match dashboard &rarr;';
     } else {
         banner.classList.add('hidden');
-        $('commitSetupBtn').innerHTML = 'Proceed to Match Dashboard &rarr;';
+        $('commitSetupBtn').innerHTML = 'Go to match dashboard &rarr;';
     }
 }
 
@@ -350,7 +363,7 @@ function showOfficialAndEvaluationSections(showIt) {
 
 function selectFoulTeam(teamKey, el) {
     document.querySelectorAll('#foul-team-group button').forEach(b => b.style.borderColor = 'transparent');
-    el.style.borderColor = $('matchScreen').classList.contains('light-theme') ? '#000000' : '#ffffff';
+    el.style.borderColor = teamSelectBorder();
     currentSelection.foulTeam = teamKey; // 'A' | 'B'
 }
 
@@ -601,12 +614,7 @@ function showVoiceBar(label, text, heard = '', { undo = false, sticky = false } 
 }
 
 function setMicListening(on) {
-    const b = $('micBtn');
-    b.classList.toggle('animate-pulse', on);
-    b.classList.toggle('from-red-500', on);
-    b.classList.toggle('to-rose-600', on);
-    b.classList.toggle('from-green-500', !on);
-    b.classList.toggle('to-emerald-600', !on);
+    $('micBtn').classList.toggle('listening', on);
 }
 
 function toggleVoice() {
@@ -660,7 +668,7 @@ $('setupTeamBColor').addEventListener('input', updateColorNames);
 $('quickNote').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitEvent(); } });
 
 function logRowHTML(l, { swipe = true } = {}) {
-    const noteBox = l.notes ? `<div class="text-slate-400 italic mt-1 text-[10px]">"${escapeHTML(l.notes)}"</div>` : '';
+    const noteBox = l.notes ? `<div class="text-slate-400 italic mt-1 text-[11px]">"${escapeHTML(l.notes)}"</div>` : '';
     let border, body;
     if (l.kind === 'goal') {
         border = '#10b981';
@@ -932,7 +940,7 @@ async function renderHistory() {
                 </span>
                 <span class="font-mono text-sm font-black text-green-400 shrink-0">${k.scoreHome} – ${k.scoreAway}</span>
             </div>
-            <div class="flex justify-between text-[10px] text-slate-400">
+            <div class="flex justify-between text-[11px] text-slate-400">
                 <span>${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · Ref ${escapeHTML(c.refName)}</span>
                 <span class="shrink-0">${m.logs.length} events · <span class="text-green-400">${correct}✓</span> <span class="text-orange-400">${incorrect}✗</span></span>
             </div>
@@ -958,7 +966,7 @@ function openDetail(m) {
 
     $('detailTitle').textContent = `${c.teamAName} ${k.scoreHome} – ${k.scoreAway} ${c.teamBName}`;
     $('detailSubtitle').textContent = `${new Date(m.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · REF ${c.refName} · AR1 ${c.ar1Name} · AR2 ${c.ar2Name}`;
-    const stat = (label, val, cls) => `<div class="bg-slate-900/60 border border-slate-800 rounded-xl py-2"><span class="text-[9px] text-slate-500 block font-black uppercase tracking-wider">${label}</span><span class="text-base font-black ${cls}">${val}</span></div>`;
+    const stat = (label, val, cls) => `<div class="bg-slate-900/60 border border-slate-800 rounded-xl py-2"><span class="text-[11px] text-slate-500 block font-black">${label}</span><span class="text-base font-black ${cls}">${val}</span></div>`;
     $('detailSummary').innerHTML =
         stat('Fouls', k.totalFouls, 'text-slate-200') +
         stat('Correct', correct, 'text-green-400') +
@@ -1039,7 +1047,7 @@ const selectHTML = (options, value, attrs, { blank } = {}) => {
         .concat(options.map(o => `<option value="${escapeHTML(o)}"${o === value ? ' selected' : ''}>${escapeHTML(o)}</option>`));
     return `<select ${attrs} class="re-input w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-2 text-[11px] text-slate-100 font-medium focus:outline-none focus:border-green-400">${opts.join('')}</select>`;
 };
-const fieldLabel = (t) => `<span class="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-1">${t}</span>`;
+const fieldLabel = (t) => `<span class="text-[11px] font-black text-slate-500 block mb-1">${t}</span>`;
 const textareaHTML = (value, attrs, rows = 4) => `<textarea ${attrs} rows="${rows}" class="re-input w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-100 font-medium focus:outline-none focus:border-green-400 resize-y">${escapeHTML(value)}</textarea>`;
 
 function renderRefEval() {
@@ -1049,7 +1057,7 @@ function renderRefEval() {
 
     parts.push(`
         <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 flex flex-col gap-2">
-            <p class="text-[10px] text-slate-400 leading-snug">Values below use the exact RefEval option names. Adjust anything, then copy each official's section into the matching RefEval form. Edits save automatically.</p>
+            <p class="text-[11px] text-slate-400 leading-snug">Values below use the exact RefEval option names. Adjust anything, then copy each official's section into the matching RefEval form. Edits save automatically.</p>
             <div>${fieldLabel('Game Difficulty')}${selectHTML(RE.GAME_DIFFICULTY, m.refeval.gameDifficulty || 'Normal', 'data-scope="game"')}</div>
         </div>`);
 
@@ -1064,15 +1072,15 @@ function renderRefEval() {
         sec.push(`
             <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                    <span class="text-[9px] font-black text-green-400 uppercase tracking-widest block">${RE.ROLE_LABEL[role]}</span>
+                    <span class="text-[11px] font-black text-green-400 block">${RE.ROLE_LABEL[role]}</span>
                     <span class="text-sm font-black text-slate-100 truncate block">${escapeHTML(RE.officialName(c, role))}</span>
                 </div>
-                <button data-copy-role="${role}" class="bg-slate-800 border border-slate-700 text-slate-200 font-bold text-[10px] px-3 py-1.5 rounded-lg uppercase tracking-wider shrink-0">Copy</button>
+                <button data-copy-role="${role}" class="bg-slate-800 border border-slate-700 text-slate-200 font-bold text-[11px] px-3 py-1.5 rounded-lg shrink-0">Copy</button>
             </div>`);
 
         if (cats.length) {
             sec.push(`<div>${fieldLabel('General Performance (your score range)')}<div class="grid grid-cols-2 gap-2">` +
-                cats.map(cat => `<label class="block"><span class="text-[10px] text-slate-400 block mb-0.5">${escapeHTML(cat)}</span>${selectHTML(RE.SCORE_RANGES, s.categories[cat] || '', `data-scope="cat" data-role="${role}" data-key="${escapeHTML(cat)}"`, { blank: '—' })}</label>`).join('') +
+                cats.map(cat => `<label class="block"><span class="text-[11px] text-slate-400 block mb-0.5">${escapeHTML(cat)}</span>${selectHTML(RE.SCORE_RANGES, s.categories[cat] || '', `data-scope="cat" data-role="${role}" data-key="${escapeHTML(cat)}"`, { blank: '—' })}</label>`).join('') +
                 `</div></div>`);
         }
 
@@ -1083,8 +1091,8 @@ function renderRefEval() {
             const em = RE.eventMetrics(m.logs);
             const cell = (v) => `<td class="py-1.5 text-center font-mono font-black text-slate-100">${v}</td>`;
             sec.push(`<div>${fieldLabel('Event Metrics')}
-                <table class="w-full text-[10px] bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
-                    <thead><tr class="text-slate-500 uppercase"><th class="text-left p-1.5"></th><th class="p-1.5">Correctly Given</th><th class="p-1.5">Incorrectly Given</th><th class="p-1.5">Incorrectly Not Given</th></tr></thead>
+                <table class="w-full text-[11px] bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
+                    <thead><tr class="text-slate-500"><th class="text-left p-1.5"></th><th class="p-1.5">Correctly Given</th><th class="p-1.5">Incorrectly Given</th><th class="p-1.5">Incorrectly Not Given</th></tr></thead>
                     <tbody>
                         <tr class="border-t border-slate-800"><td class="p-1.5 text-slate-300 font-bold">Cautions</td>${cell(em.cautions.correct)}${cell(em.cautions.incorrect)}${cell(em.cautions.missed)}</tr>
                         <tr class="border-t border-slate-800"><td class="p-1.5 text-slate-300 font-bold">Send-Offs</td>${cell(em.sendOffs.correct)}${cell(em.sendOffs.incorrect)}${cell(em.sendOffs.missed)}</tr>
@@ -1114,7 +1122,7 @@ function renderRefEval() {
         const creTypes = RE.listFor(RE.CRE_TYPES, role);
         if (creTypes.length) {
             sec.push(`<div>${fieldLabel(`Clear Refereeing Errors — candidates (${cres.length})`)}` +
-                (cres.length ? '<p class="text-[10px] text-slate-500 mb-1.5">Incorrect or missed decisions that weren\'t CMIs. Pick a type to include one; leave “Not a clear error” to skip.</p>' : '<p class="text-[11px] text-slate-500 italic">No incorrect or missed decisions logged.</p>') +
+                (cres.length ? '<p class="text-[11px] text-slate-500 mb-1.5">Incorrect or missed decisions that weren\'t CMIs. Pick a type to include one; leave “Not a clear error” to skip.</p>' : '<p class="text-[11px] text-slate-500 italic">No incorrect or missed decisions logged.</p>') +
                 cres.map(l => {
                     const x = RE.creFor(l);
                     const a = (key) => `data-scope="cre" data-id="${l.id}" data-key="${key}"`;
@@ -1206,7 +1214,7 @@ function shareRefEval() {
 function setSyncStatus(text, tone = 'muted') {
     const el = $('syncStatus');
     el.textContent = text;
-    el.className = 'text-[10px] block truncate ' + ({ ok: 'text-green-400', warn: 'text-amber-400', error: 'text-red-400', muted: 'text-slate-400' }[tone] || 'text-slate-400');
+    el.className = 'text-[11px] block truncate ' + ({ ok: 'text-green-400', warn: 'text-amber-400', error: 'text-red-400', muted: 'text-slate-400' }[tone] || 'text-slate-400');
 }
 
 function renderAccount(u) {
@@ -1222,13 +1230,13 @@ function renderAccount(u) {
         $('accountName').textContent = u.displayName || u.email;
         avatar.innerHTML = u.photoURL ? `<img src="${escapeHTML(u.photoURL)}" alt="" class="w-full h-full object-cover" referrerpolicy="no-referrer">` : '👤';
         btn.textContent = 'Sign out';
-        btn.className = 'text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-800 px-3 py-2 rounded-lg border border-slate-700 shrink-0';
+        btn.className = 'text-[11px] font-bold text-slate-400 bg-slate-800 px-3 py-2 rounded-lg border border-slate-700 shrink-0';
     } else {
         $('accountName').textContent = 'Not signed in';
         avatar.textContent = '☁️';
         setSyncStatus('Sign in to sync across devices');
         btn.textContent = 'Sign in';
-        btn.className = 'text-[10px] font-bold text-green-400 uppercase tracking-wider bg-green-500/10 px-3 py-2 rounded-lg border border-green-500/20 shrink-0';
+        btn.className = 'text-[11px] font-bold text-green-400 bg-green-500/10 px-3 py-2 rounded-lg border border-green-500/20 shrink-0';
     }
 }
 
