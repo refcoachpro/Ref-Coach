@@ -219,6 +219,7 @@
                 <div class="flex gap-2" id="rating-group">
                     <button onclick="selectSingleRating('rating', 'Correct', this)" class="flex-1 bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-black text-xs text-green-400 uppercase tracking-wider shadow-sm">CORRECT</button>
                     <button onclick="selectSingleRating('rating', 'Incorrect', this)" class="flex-1 bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-black text-xs text-orange-400 uppercase tracking-wider shadow-sm">INCORRECT</button>
+                    <button onclick="selectSingleRating('rating', 'Missed', this)" class="flex-1 bg-slate-900 border border-slate-800 py-3.5 rounded-xl font-black text-xs text-amber-300 uppercase tracking-wider shadow-sm" title="Should have been given but wasn't">MISSED</button>
                     <button id="cmiToggle" onclick="toggleCMI()" class="flex-1 bg-slate-900 border border-slate-800/80 py-3.5 rounded-xl font-black text-xs text-red-400 uppercase tracking-wider shadow-sm">🚨 CMI</button>
                 </div>
             </section>
@@ -245,7 +246,10 @@
                 <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     📊 Match Log History <span class="text-[9px] font-medium text-blue-400 lowercase italic tracking-normal">(tap to toggle view)</span>
                 </span>
-                <button onclick="event.stopPropagation(); exportLiveCSV();" class="bg-gradient-to-r from-indigo-500 to-blue-600 active:from-indigo-600 active:to-blue-700 text-white font-bold text-[10px] px-3 py-1.5 rounded-xl uppercase tracking-wider shadow-md">Export CSV</button>
+                <div class="flex gap-1.5">
+                    <button onclick="event.stopPropagation(); openRefEvalLive();" class="bg-slate-800 border border-slate-700 text-green-400 font-bold text-[10px] px-2.5 py-1.5 rounded-xl uppercase tracking-wider">RefEval</button>
+                    <button onclick="event.stopPropagation(); exportLiveCSV();" class="bg-gradient-to-r from-indigo-500 to-blue-600 active:from-indigo-600 active:to-blue-700 text-white font-bold text-[10px] px-3 py-1.5 rounded-xl uppercase tracking-wider shadow-md">CSV</button>
+                </div>
             </div>
 
             <div class="flex-1 bg-slate-950/40 p-3 overflow-y-auto font-mono text-[11px] flex flex-col gap-2 min-h-0" id="logList"></div>
@@ -271,6 +275,7 @@
                 <h2 id="detailTitle" class="text-xs font-black text-slate-100 truncate"></h2>
                 <p id="detailSubtitle" class="text-[10px] text-slate-400 truncate"></p>
             </div>
+            <button onclick="openRefEvalDetail()" class="bg-slate-800 border border-slate-700 text-green-400 font-bold text-[10px] px-2.5 py-2 rounded-xl uppercase tracking-wider shrink-0">RefEval</button>
             <button onclick="exportDetailCSV()" class="bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-bold text-[10px] px-3 py-2 rounded-xl uppercase tracking-wider shrink-0">CSV</button>
         </header>
         <div id="detailSummary" class="p-4 pb-0 grid grid-cols-4 gap-2 text-center font-mono"></div>
@@ -279,6 +284,20 @@
             <button onclick="reuseDetailSetup()" class="flex-1 bg-slate-800 border border-slate-700 text-slate-200 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Reuse Crew &amp; Teams</button>
             <button onclick="deleteDetailMatch()" class="flex-1 bg-red-950/40 border border-red-900/60 text-red-400 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Delete Match</button>
         </div>
+    </div>
+
+    <!-- ============ REFEVAL SUMMARY SCREEN ============ -->
+    <div id="refevalScreen" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-slate-950 pt-[env(safe-area-inset-top,24px)]">
+        <header class="bg-slate-900/80 backdrop-blur-md p-3 flex items-center gap-2 shadow-lg border-b border-slate-800/60">
+            <button onclick="closeRefEval()" class="bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-black uppercase px-3 py-2 rounded-xl tracking-wider shrink-0">&larr; Back</button>
+            <div class="flex-1 min-w-0">
+                <h2 class="text-xs font-black text-green-400 uppercase tracking-widest">RefEval Summary</h2>
+                <p id="refevalSubtitle" class="text-[10px] text-slate-400 truncate"></p>
+            </div>
+            <button onclick="shareRefEval()" class="bg-slate-800 border border-slate-700 text-slate-200 font-bold text-[10px] px-2.5 py-2 rounded-xl uppercase tracking-wider shrink-0">Share</button>
+            <button onclick="copyRefEval()" class="bg-gradient-to-r from-green-500 to-emerald-500 text-slate-950 font-black text-[10px] px-3 py-2 rounded-xl uppercase tracking-wider shrink-0">Copy All</button>
+        </header>
+        <div id="refevalBody" class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] select-text"></div>
     </div>
 
     <!-- ============ MODALS ============ -->
