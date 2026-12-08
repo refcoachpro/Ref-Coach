@@ -44,6 +44,48 @@ function wordsToDigits(s) {
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// ---------- common mishearings ----------
+// Browser speech engines have no idea this is football, so short words like
+// "foul" and "goal" come back as everyday words. Map the usual suspects back.
+const SOUND_ALIKES = [
+    // foul
+    [/\b(?:bow|bowl|bowls|fowl|fowls|foal|fall|full|howl|fool|file|foll|fault|vowel|towel|cowl|owl|fouls)\b/g, 'foul'],
+    // goal
+    [/\b(?:gold|golds|gol|goals|cold|coal|gall|gal|ghoul|gaul|go all|whole|bowl's)\b/g, 'goal'],
+    // away / away team
+    [/\b(?:hunting|a weighed|a weigh|away's|aweigh|always|anyway|a wait|await|weigh team|way team)\b/g, 'away'],
+    [/\bgoal\s+(?:in|on)\s+team\b/g, 'goal away team'],
+    // home
+    [/\b(?:hum|holm|homes|hone|ohm|om|whom|foam|comb)\b(?=\s+(?:team|side)\b)/g, 'home'],
+    [/\b(?:home's|homie|homey)\b/g, 'home'],
+    // team
+    [/\b(?:teem|teen|tim|tame|deem|team's|teams)\b/g, 'team'],
+    // offside
+    [/\b(?:upside|outside|off-side|of side|offsite|off site|offsides)\b/g, 'offside'],
+    // cards
+    [/\b(?:hello|jello|yello|yellow's|mellow)\b/g, 'yellow'],
+    [/\b(?:read|reed|rad|bread)\s+(card|car|cards)\b/g, 'red card'],
+    [/\b(?:cushion|caution's|kosher|portion)\b/g, 'caution'],
+    // penalty
+    [/\b(?:penalties|penalty's|penny|plenty)\b/g, 'penalty'],
+    // offside "no flag"
+    [/\bno flake\b|\bnot flag\b/g, 'no flag'],
+    // correct / missed
+    [/\b(?:corrected|correctly|kerect)\b/g, 'correct'],
+    [/\b(?:mist|missed it|mest)\b/g, 'missed']
+];
+function fixSoundAlikes(s) {
+    let out = s;
+    for (const [re, rep] of SOUND_ALIKES) out = out.replace(re, rep);
+    return out;
+}
+
+// How complete a parse is, so we can pick the best of several speech alternatives
+export function scoreParse(p) {
+    if (!p.recognized) return 0;
+    return p.what.length * 3 + (p.team ? 2 : 0) + (p.player ? 1 : 0) + (p.rating ? 1 : 0) + (p.who ? 1 : 0) + (p.difficulty ? 0.5 : 0);
+}
+
 // ---------- main parser ----------
 // Returns { who, what[], team, player, rating, difficulty, cmi, note, recognized }
 export function parseCommand(raw, config) {
@@ -55,6 +97,8 @@ export function parseCommand(raw, config) {
     // Free-text note: everything after "note"/"notes"/"comment"
     const noteM = s.match(/\b(?:note|notes|comment|comments)\b[:\s]*(.*)$/);
     if (noteM) { result.note = raw.slice(raw.toLowerCase().search(/\b(?:note|notes|comment|comments)\b/)).replace(/^\s*(note|notes|comment|comments)\s*:?\s*/i, '').trim(); s = s.slice(0, noteM.index) + ' '; }
+
+    s = fixSoundAlikes(s);
 
     // "AR 1" / "assistant one" before digits are turned into player numbers
     s = s.replace(/\b(?:a\s?r|assistant(?: referee)?|line(?:s)?(?:man|woman|person)?|lino|flag)\s*(?:#|number\s*)?(1|one|won)\b/g, ' __ar1__ ')
@@ -158,25 +202,54 @@ export function describe(p, config) {
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 export const voiceSupported = () => !!SR;
 
-export function listen({ onInterim, onFinal, onError, onEnd, lang = 'en-US' }) {
+// Listens until you pause (about 1.2 s of silence after speech) instead of
+// stopping at the first gap, so "foul ... home team" arrives as one phrase.
+// onReady fires when the mic is actually open, so the first word isn't clipped.
+export function listen({ onReady, onInterim, onFinal, onError, onEnd, lang }) {
     if (!SR) { onError && onError('not-supported'); return null; }
     const rec = new SR();
-    rec.lang = lang;
+    rec.lang = lang || (navigator.language && navigator.language.startsWith('en') ? navigator.language : 'en-US');
     rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 3;
-    let finalAlts = null;
+    rec.continuous = true;
+    rec.maxAlternatives = 5;
+
+    let finals = [];          // one entry per finished segment: [alt1, alt2, ...]
+    let interimText = '';
+    let silenceTimer = null, hardTimer = null, stopped = false;
+    const SILENCE_MS = 1200, MAX_MS = 9000;
+
+    const stop = () => { if (stopped) return; stopped = true; clearTimeout(silenceTimer); clearTimeout(hardTimer); try { rec.stop(); } catch {} };
+    const armSilence = () => { clearTimeout(silenceTimer); silenceTimer = setTimeout(stop, SILENCE_MS); };
+
+    rec.onstart = () => { onReady && onReady(); hardTimer = setTimeout(stop, MAX_MS); };
     rec.onresult = (e) => {
-        let interim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
+        interimText = '';
+        finals = [];
+        for (let i = 0; i < e.results.length; i++) {
             const r = e.results[i];
-            if (r.isFinal) finalAlts = [...r].map(a => a.transcript);
-            else interim += r[0].transcript;
+            if (r.isFinal) finals.push([...r].map(a => a.transcript.trim()));
+            else interimText += ' ' + r[0].transcript;
         }
-        if (interim && onInterim) onInterim(interim);
+        const shown = (finals.map(f => f[0]).join(' ') + interimText).trim();
+        if (shown && onInterim) onInterim(shown);
+        armSilence();
     };
-    rec.onerror = (e) => onError && onError(e.error);
-    rec.onend = () => { if (finalAlts && onFinal) onFinal(finalAlts); onEnd && onEnd(!!finalAlts); };
+    rec.onerror = (e) => { if (e.error !== 'no-speech' || !finals.length) onError && onError(e.error); };
+    rec.onend = () => {
+        clearTimeout(silenceTimer); clearTimeout(hardTimer);
+        // Build candidate phrases: the top guess for every segment, plus each
+        // alternative of the segments; include unfinished speech if the engine stopped mid-word.
+        const segs = finals.length ? finals : (interimText.trim() ? [[interimText.trim()]] : []);
+        const cands = [];
+        if (segs.length) {
+            const top = segs.map(s => s[0]);
+            cands.push(top.join(' '));
+            segs.forEach((s, i) => s.slice(1).forEach(alt => { const t = top.slice(); t[i] = alt; cands.push(t.join(' ')); }));
+        }
+        if (cands.length && onFinal) onFinal([...new Set(cands)]);
+        onEnd && onEnd(cands.length > 0);
+    };
     try { rec.start(); } catch (e) { onError && onError(e.message); return null; }
+    rec.finish = stop;
     return rec;
 }

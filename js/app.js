@@ -3,7 +3,7 @@ import * as sync from './sync.js';
 import * as RE from './refeval.js';
 import * as voice from './voice.js';
 
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_CONFIG = {
@@ -208,7 +208,7 @@ function getContrastColor(hexColor) {
 const SCREENS = ['setupScreen', 'matchScreen', 'historyScreen', 'detailScreen', 'refevalScreen'];
 function show(screen) {
     SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== screen));
-    if (screen !== 'matchScreen') stopVoice();
+    if (screen !== 'matchScreen' && recognizer) { try { recognizer.abort(); } catch {} }
     updateMicVisibility();
 }
 
@@ -621,14 +621,22 @@ function toggleVoice() {
     if (recognizer) { stopVoice(); return; }
     if (!match) return;
     if (!voice.voiceSupported()) { toast('Voice input is not supported in this browser'); return; }
-    showVoiceBar('Listening…', 'Say e.g. “yellow card 16 blue team”', '', { sticky: true });
+    showVoiceBar('Starting mic…', 'Wait for “Speak now”', '', { sticky: true });
     setMicListening(true);
     recognizer = voice.listen({
+        onReady: () => {
+            showVoiceBar('Listening…', 'Speak now, e.g. “foul, home team”', '', { sticky: true });
+            try { navigator.vibrate && navigator.vibrate(25); } catch {}
+        },
         onInterim: (t) => { $('voiceBarText').textContent = t; },
         onFinal: (alts) => {
-            // Use the first alternative that contains a recognisable incident
-            let chosen = null, heard = alts[0];
-            for (const a of alts) { const p = voice.parseCommand(a, config); if (p.recognized) { chosen = p; heard = a; break; } }
+            // Pick the alternative that fills in the most fields
+            let chosen = null, heard = alts[0], best = 0;
+            for (const a of alts) {
+                const p = voice.parseCommand(a, config);
+                const sc = voice.scoreParse(p);
+                if (sc > best) { best = sc; chosen = p; heard = a; }
+            }
             if (chosen) applyCommand(chosen, heard, 'Voice');
             else {
                 $('quickNote').value = [$('quickNote').value, heard].filter(Boolean).join(' ');
@@ -642,14 +650,15 @@ function toggleVoice() {
         onEnd: (gotResult) => {
             recognizer = null;
             setMicListening(false);
-            if (!gotResult && $('voiceBarLabel').textContent === 'Listening…') $('voiceBar').classList.add('hidden');
+            if (!gotResult && ['Listening…', 'Starting mic…'].includes($('voiceBarLabel').textContent)) $('voiceBar').classList.add('hidden');
         }
     });
     if (!recognizer) setMicListening(false);
 }
 
 function stopVoice() {
-    if (recognizer) { try { recognizer.stop(); } catch {} }
+    // Tapping the mic again finishes now and logs what was heard
+    if (recognizer) { try { recognizer.finish ? recognizer.finish() : recognizer.stop(); } catch {} }
 }
 
 function undoVoice() {
